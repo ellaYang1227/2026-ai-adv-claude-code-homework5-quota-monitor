@@ -7,6 +7,14 @@ directories:
 files:
   - out/**
   - package.json
+# Electron Fuses：關閉打包後用不到、可被濫用的能力
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  enableCookieEncryption: true
 # 圖示放在 asar 外，系統通知與系統匣才能以實體路徑讀取
 extraResources:
   - from: resources
