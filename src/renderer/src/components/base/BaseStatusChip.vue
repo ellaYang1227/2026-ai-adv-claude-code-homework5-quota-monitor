@@ -5,25 +5,20 @@ import { PROVIDER_STATUS_META } from '@/constants/PROVIDER_STATUS_META';
 
 const props = withDefaults(defineProps<{
   status: ProviderStatus
-  /** 系統匣用較小、中文的標籤 */
+  /** 系統匣用較小的標籤 */
   isCompact?: boolean
 }>(), {
   isCompact: false,
 });
 
 const meta = computed(() => PROVIDER_STATUS_META[props.status]);
-const text = computed(() => {
-  // 系統匣：連線中與無法讀取維持代碼，其餘狀態用中文較好懂
-  const isCodeStatus = meta.value.tone !== 'muted';
-  return props.isCompact && !isCodeStatus ? meta.value.text : meta.value.code;
-});
 </script>
 
 <template>
   <span
     class="status-chip"
     :class="[`status-chip--${meta.tone}`, { 'status-chip--compact': isCompact }]"
-  >{{ text }}</span>
+  >{{ meta.code }}</span>
 </template>
 
 <style scoped lang="scss">
