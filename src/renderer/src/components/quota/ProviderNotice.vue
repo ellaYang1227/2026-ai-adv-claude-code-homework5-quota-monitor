@@ -53,7 +53,7 @@ const offlineMessage = computed(() => props.provider.errorMessage ?? DEFAULT_OFF
       </svg>
       <div class="provider-notice__content">
         <span class="provider-notice__title">{{ isCompact ? '已安裝，請在終端機執行' : `已安裝 ${meta.name} CLI，尚未登入` }}</span>
-        <span v-if="!isCompact" class="provider-notice__text">登入後即可顯示 5 小時與每週用量。請在終端機執行：</span>
+        <span v-if="!isCompact" class="provider-notice__text">請在終端機執行下列指令登入，完成後點「重新偵測」：</span>
         <code v-if="meta.loginCommand" class="provider-notice__command">{{ meta.loginCommand }}</code>
       </div>
     </div>
