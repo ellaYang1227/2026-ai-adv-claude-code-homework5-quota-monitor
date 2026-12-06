@@ -27,6 +27,7 @@
 | 用量與重置提醒 | 用量達門檻（80／90／95%）、重置前 15 分鐘或重置時發出系統通知，同一個週期只通知一次 | 用完被擋下才發現 |
 | 官方額度規則 | 每張卡片可展開「計算方式」，整理各家官方說明的 5 小時、每週與方案倍數規則，附官方連結 | 翻各家說明頁、文章 |
 | 系統匣常駐 | 左鍵開啟快速面板、右鍵選單（開啟儀表板／立即同步／結束程式），底部顯示「最需注意」的額度；可設定開機自動啟動 | 每次要查都得切換視窗、輸入指令 |
+| 自動更新 | 每 6 小時到 GitHub Releases 檢查新版本。Windows 在背景下載、結束程式時自動安裝；macOS 因沒有付費簽章，改為通知並開啟下載頁。可在「提醒規則」關閉 | 自己留意新版本、重新下載安裝 |
 | 狀態引導 | 未登入時直接顯示要執行的登入指令；未安裝的工具不提醒，也可以關閉不用的工具 | 讀不到用量時不知道原因 |
 
 > Codex 與 Antigravity 目前只偵測安裝與登入狀態、顯示官方規則，還不能讀取實際用量，詳見「[已知限制](#已知限制)」。
@@ -115,7 +116,7 @@ macOS 若顯示「已損毀，無法打開」，在終端機執行下列指令�
 xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 ```
 
-使用前提：電腦上要有 Claude Code 並已登入（`claude auth login`），否則 Claude 會顯示未安裝或未登入。想要開機就常駐系統匣，可在儀表板「提醒規則」打開「開機時自動啟動」。
+使用前提：電腦上要有 Claude Code 並已登入（`claude auth login`），否則 Claude 會顯示未安裝或未登入。想要開機就常駐系統匣，可在儀表板「提醒規則」打開「開機時自動啟動」。之後的新版本會自動更新（Windows）或通知（macOS），不必再回來下載，見「功能特色」的自動更新。
 
 ### 移除
 
@@ -128,18 +129,19 @@ xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 
 ## 資料與權限
 
-這個工具只在本機執行，**不會送出任何資料**，也沒有使用統計或錯誤回報。
+這個工具在本機執行，**不會送出用量、設定或任何個人資料**，也沒有使用統計或錯誤回報。唯一由程式本身發出的連線是「自動檢查更新」（可關閉）。
 
 | 項目 | 內容 |
 |------|------|
 | 執行的指令 | 找執行檔：Windows `where.exe`、macOS `which`，查找 `claude`、`codex`、`antigravity`、`agy`。Claude：`claude auth status`、`claude -p --no-session-persistence "/usage"`（舊版 CLI 不支援此參數時改用 `claude -p "/usage"`）；Codex：`codex login status`。參數都是程式內固定的字串，不接受外部輸入；Windows 的 `.cmd` 經由 `cmd.exe` 執行。執行時會在「子程序」的 PATH 後面補上常見安裝路徑（`~/.local/bin`、npm 全域路徑、Homebrew 路徑），不修改系統環境變數 |
 | Claude Code 設定 | `claude -p` 會以你自己的 Claude Code 設定執行；如果你設定了 SessionStart 等 hooks，可能會在每次同步時被觸發 |
 | 讀取的檔案 | 讀取自己的 `settings.json`。不讀任何登入憑證、token 或對話紀錄，登入資料由各家 CLI 自己讀取；`claude auth status` 的輸出只取登入狀態與方案名稱，不保存其他欄位。只檢查 Antigravity 是否安裝：PATH 上的 `antigravity` 或 `agy`，或 IDE 安裝路徑（Windows `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`；macOS `/Applications` 或 `~/Applications` 下的 `Antigravity.app`），不讀內容 |
-| 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
+| 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。Windows 自動更新下載的安裝檔暫存在 `%LOCALAPPDATA%6-ai-adv-claude-code-homework5-quota-monitor-updater`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
 | 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除，Windows 解除安裝時也會清除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
 | 系統通知 | 用量門檻、重置提醒，以及第一次縮到系統匣時的提示，只在本機顯示 |
-| 連到的網址 | 本程式本身不發出網路請求：畫面的 CSP 只允許本機資源（開發模式另允許熱更新用的 `ws://localhost`，安裝版沒有），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google |
-| 送出的資料 | 無 |
+| 連到的網址 | 自動檢查更新（預設開啟，可在「提醒規則」關閉）：啟動 30 秒後與每 6 小時，以 HTTPS 讀取本專案 GitHub Releases 的版本資訊（`github.com`），Windows 有新版時再下載安裝檔；GitHub 會看到一般的下載請求（IP 位址等）。除此之外程式不發出網路請求：畫面的 CSP 只允許本機資源（開發模式另允許熱更新用的 `ws://localhost`，安裝版沒有），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google |
+| 送出的資料 | 無：檢查更新只下載，不上傳任何內容 |
+| 更新的安全性 | 新版安裝檔必須符合同一個 Release 的 `latest.yml` 所記錄的 SHA-512 才會安裝；因沒有程式碼簽章，安全性取決於 GitHub 儲存庫與 Release 未被竄改 |
 | 需要的權限 | 不需要系統管理員權限；Windows 預設安裝在使用者資料夾 |
 
 ## 快速開始
@@ -198,7 +200,7 @@ npm run dev
 │   ├── main/                # Electron 主程序：偵測工具、排程同步、通知、視窗與系統匣
 │   │   ├── lib/             # 與作業系統互動的底層封裝（執行外部指令）
 │   │   ├── providers/       # 每個 AI 工具一支，負責偵測安裝、登入與讀取用量
-│   │   ├── services/        # 有狀態的服務（設定存取、同步、提醒）
+│   │   ├── services/        # 有狀態的服務（設定存取、同步、提醒、自動更新）
 │   │   └── utils/           # 純函式，主要是 CLI 輸出解析，皆有單元測試
 │   ├── preload/             # 以 contextBridge 提供畫面可呼叫的 API，不放邏輯
 │   ├── renderer/            # Vue 畫面；儀表板與系統匣面板共用同一份程式，以路由區分
@@ -247,7 +249,7 @@ npm run build
 |------|----------|------|--------|
 | build（Windows） | `windows-latest` | 型別檢查 → 單元測試 → `dist:win` | 不會發布 |
 | build（macOS） | `macos-latest` | 型別檢查 → 單元測試 → `dist:mac` | 不會發布 |
-| release | `ubuntu-latest` | 兩個平台都成功後，產生 `SHA256SUMS.txt`，建立 GitHub Release 並上傳安裝檔，發布說明由 commit 自動產生 | — |
+| release | `ubuntu-latest` | 兩個平台都成功後，產生 `SHA256SUMS.txt`，建立 GitHub Release 並上傳安裝檔與自動更新需要的 `latest*.yml`、`.blockmap`、macOS `.zip`，發布說明由 commit 自動產生 | — |
 
 發布新版本（先把 `package.json` 的 `version` 改成同一個版本號並推上去）：
 
@@ -293,7 +295,8 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 | Codex 用量 | 只偵測安裝與 `codex login status`；已登入時顯示「無法自動讀取」與官方規則，`/status` 能否非互動讀取尚未驗證 |
 | Antigravity 用量 | 只偵測是否安裝（IDE 或 `agy` CLI）。`agy` 有互動模式的 `/usage`，但能否在背景非互動讀取、輸出格式為何尚未實測，因此還沒實作 |
 | 程式碼簽章 | 沒有購買憑證：Windows 未簽章、macOS 只有 ad-hoc 簽章且未經 Apple 公證，第一次開啟會被系統警告（處理方式見「[安裝](#使用方式)」） |
-| 自動更新 | 未實作，新版本需重新下載安裝 |
+| 自動更新（macOS） | 沒有 Apple Developer ID 簽章，系統不允許自動安裝，只能通知後手動下載 |
+| 自動更新（Windows） | 安裝檔未簽章，只以 SHA-512 確認檔案完整；在加入此功能前自行打包安裝的版本不會自動更新，需手動安裝一次 |
 | 通知去重 | 「同一週期只通知一次」的紀錄存在記憶體，程式重啟後同一週期可能再通知一次 |
 | macOS | 程式碼已處理選單列 Template 圖示與 GUI 程式的 PATH，但只在 Windows 上實際執行過；開機自動啟動時是否會略過儀表板，依 macOS 版本而定 |
 | 開機自動啟動 | 只在安裝版生效，`npm run dev` 下切換開關不會註冊到系統 |
@@ -319,6 +322,7 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 | TypeScript | 主程序與畫面共用型別（`src/shared`），IPC 兩端的資料格式由編譯器檢查 |
 | Vitest | 與 Vite 共用設定，直接測試 CLI 解析等純函式 |
 | electron-builder | 一份設定產生 Windows 安裝程式與 macOS dmg，支援不使用付費憑證的 ad-hoc 簽章 |
+| electron-updater | 與 electron-builder 搭配，直接讀 GitHub Releases 的版本資訊，支援差異下載，不需要自架更新伺服器 |
 | GitHub Actions | 沒有 Mac 也能建置 macOS 安裝檔，並與 Windows 版一起發布到 Releases |
 | @fontsource | 字型隨程式打包，離線也能正確顯示 |
 
