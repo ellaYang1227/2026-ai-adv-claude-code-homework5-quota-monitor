@@ -38,12 +38,19 @@ mac:
   target:
     - target: dmg
       arch: [arm64, x64]
+    # zip 用來產生 latest-mac.yml，讓程式檢查新版（macOS 未簽章無法自動安裝，只通知）
+    - target: zip
+      arch: [arm64, x64]
+  # 檔名不可有空白：GitHub 會把空白換成點，更新資訊檔裡的檔名就對不上
+  artifactName: ai-quota-monitor-${version}-mac-${arch}.${ext}
   icon: resources/app-icon.png
   category: public.app-category.productivity
   # 不使用付費憑證：ad-hoc 簽章，Apple Silicon 才能執行；首次開啟需手動允許（見 README）
   identity: "-"
-dmg:
-  artifactName: ai-quota-monitor-${version}-mac-${arch}.${ext}
-
-# 發布由 GitHub Actions 的 release job 統一上傳
-publish: null
+# 自動更新的來源：產生 app-update.yml 與 latest*.yml
+# 實際上傳由 GitHub Actions 的 release job 負責，打包指令加 --publish never 不自動上傳
+publish:
+  provider: github
+  owner: ellaYang1227
+  repo: 2026-ai-adv-claude-code-homework5-quota-monitor
+  releaseType: release
