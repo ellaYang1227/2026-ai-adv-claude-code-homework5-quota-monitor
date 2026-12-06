@@ -75,7 +75,13 @@ const handleOpenSettings = () => {
 
       <ResetStrip :item-list="quotaStore.upcomingResetList" :now="now" />
 
-      <section class="dashboard-view__cards" aria-label="目前用量" :aria-busy="isSyncing">
+      <!-- 所有工具都關閉監控時不渲染，避免空區塊多佔一段間距 -->
+      <section
+        v-if="isFirstDetecting || quotaStore.visibleProviderList.length > 0"
+        class="dashboard-view__cards"
+        aria-label="目前用量"
+        :aria-busy="isSyncing"
+      >
         <p v-if="isFirstDetecting" class="dashboard-view__detecting">正在偵測這台電腦上的 AI 工具…</p>
         <ProviderCard
           v-for="provider in quotaStore.visibleProviderList"
