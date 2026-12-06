@@ -49,7 +49,8 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
       { id: 'five-hour-partner', kind: QuotaWindowKind.FiveHour, label: 'Claude / GPT 模型（5 小時）', code: '5H · CLAUDE / GPT', ruleText: '每 5 小時刷新' },
       { id: 'weekly', kind: QuotaWindowKind.Weekly, label: '每週上限', code: 'WEEKLY', ruleText: '達上限後停止刷新' },
     ],
-    loginCommand: null,
+    // 不帶參數執行 agy 會進入登入流程
+    loginCommand: 'agy',
   },
 };
 
