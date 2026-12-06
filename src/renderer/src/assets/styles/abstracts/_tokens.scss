@@ -1,0 +1,70 @@
+// 設計 token：顏色分亮色、暗色兩組，其餘共用
+// 由 base/_root.scss 用 @each 輸出成 --custom- CSS 變數
+
+$custom-color-tokens-light: (
+  'color-bg': #eef1f5,
+  'color-dot': rgba(15, 23, 42, 0.08),
+  'color-panel': #ffffff,
+  'color-panel-hi': #f6f8fa,
+  'color-line': #dde2e9,
+  'color-line-hi': #c8d0da,
+  'color-text': #0b0f17,
+  'color-muted': #556070,
+  'color-body': #343c49,
+  'color-accent': #0b7a99,
+  'color-accent-text': #086680,
+  'color-accent-dim': rgba(11, 122, 153, 0.08),
+  'color-accent-on': #ffffff,
+  'color-warn': #b45309,
+  'color-warn-dim': rgba(180, 83, 9, 0.07),
+  'color-crit': #c0262d,
+  'color-segment-off': #e2e6ec,
+  'glow-strength': 0,
+);
+
+$custom-color-tokens-dark: (
+  'color-bg': #07090d,
+  'color-dot': rgba(255, 255, 255, 0.06),
+  'color-panel': #0e1117,
+  'color-panel-hi': #141922,
+  'color-line': #1e2430,
+  'color-line-hi': #2b3343,
+  'color-text': #e8ecf2,
+  'color-muted': #8b94a5,
+  'color-body': #bac1cd,
+  'color-accent': #4fd1e8,
+  'color-accent-text': #7fe0f0,
+  'color-accent-dim': rgba(79, 209, 232, 0.12),
+  'color-accent-on': #07090d,
+  'color-warn': #f5a54a,
+  'color-warn-dim': rgba(245, 165, 74, 0.1),
+  'color-crit': #ff6b6b,
+  'color-segment-off': #1b212c,
+  'glow-strength': 1,
+);
+
+$custom-shared-tokens: (
+  'font-size-xs': 0.6875rem,
+  'font-size-sm': 0.75rem,
+  'font-size-md': 0.8125rem,
+  'font-size-base': 0.875rem,
+  'font-size-lg': 1rem,
+  'font-size-xl': 1.125rem,
+  'font-size-2xl': 1.5rem,
+  'font-size-metric': 1.625rem,
+
+  'space-1': 0.25rem,
+  'space-2': 0.5rem,
+  'space-3': 0.75rem,
+  'space-4': 1rem,
+  'space-5': 1.25rem,
+  'space-6': 1.5rem,
+  'space-7': 1.75rem,
+
+  'radius-sm': 6px,
+  'radius-md': 10px,
+  'radius-lg': 14px,
+
+  'control-height': 2.75rem,
+  'control-height-sm': 2.25rem,
+);

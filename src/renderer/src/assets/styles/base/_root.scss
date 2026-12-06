@@ -1,0 +1,22 @@
+@use '../abstracts' as *;
+
+// 外觀由主程序的 nativeTheme.themeSource 控制（系統／亮色／暗色），畫面只需跟隨 prefers-color-scheme
+:root {
+  color-scheme: light dark;
+
+  @each $key, $value in $custom-shared-tokens {
+    --custom-#{$key}: #{$value};
+  }
+
+  @each $key, $value in $custom-color-tokens-light {
+    --custom-#{$key}: #{$value};
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    @each $key, $value in $custom-color-tokens-dark {
+      --custom-#{$key}: #{$value};
+    }
+  }
+}

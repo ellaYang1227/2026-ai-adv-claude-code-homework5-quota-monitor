@@ -1,0 +1,22 @@
+@use '../abstracts' as *;
+
+body {
+  font-family: $custom-font-family-sans;
+  font-size: var(--custom-font-size-base);
+  line-height: 1.5;
+  color: var(--custom-color-text);
+  background-color: var(--custom-color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--custom-color-accent-text);
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code {
+  font-family: $custom-font-family-mono;
+}
