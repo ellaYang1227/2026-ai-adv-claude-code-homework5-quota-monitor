@@ -15,7 +15,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   sync: []
   hide: []
-  openAlertSettings: []
+  openSettings: []
 }>();
 
 const themeMode = defineModel<ThemeMode>('themeMode', { required: true });
@@ -43,7 +43,7 @@ const hasLiveSource = computed(() => props.liveCount > 0);
         {{ liveCount }}/{{ totalCount }} 來源連線 · {{ isSyncing ? '同步中…' : syncedAtText }}
       </span>
       <ThemeModeSwitcher v-model="themeMode" />
-      <BaseButton @click="emit('openAlertSettings')">通知設定</BaseButton>
+      <BaseButton @click="emit('openSettings')">設定</BaseButton>
       <BaseButton @click="emit('hide')">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M14 16h4" /><path d="M12 8v5" /><path d="M9.5 10.5L12 13l2.5-2.5" />

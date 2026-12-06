@@ -30,23 +30,27 @@ const UPDATE_HINT = window.quotaApi.platform === 'darwin'
 </script>
 
 <template>
-  <section id="alert-settings" class="alert-panel" aria-labelledby="alert-panel-title" tabindex="-1">
-    <h2 id="alert-panel-title" class="alert-panel__title">提醒規則</h2>
-    <div class="alert-panel__fields">
+  <section id="settings" class="settings-panel" aria-labelledby="settings-panel-title" tabindex="-1">
+    <h2 id="settings-panel-title" class="settings-panel__title">設定</h2>
+    <div class="settings-panel__group" role="group" aria-labelledby="settings-panel-notify">
+      <h3 id="settings-panel-notify" class="settings-panel__group-title">通知</h3>
       <BaseSelect v-model="alertThreshold" label="THRESHOLD · 用量達到時提醒" :option-list="THRESHOLD_OPTION_LIST" is-mono />
       <BaseSelect v-model="resetReminder" label="RESET · 重置前提醒" :option-list="RESET_REMINDER_OPTION_LIST" />
+    </div>
+    <div class="settings-panel__group settings-panel__group--divided" role="group" aria-labelledby="settings-panel-general">
+      <h3 id="settings-panel-general" class="settings-panel__group-title">一般</h3>
       <BaseSelect v-model="syncIntervalMinutes" label="SYNC · 同步頻率" :option-list="SYNC_INTERVAL_OPTION_LIST" />
-      <div class="alert-panel__toggle">
-        <span class="alert-panel__toggle-info">
-          <span class="alert-panel__toggle-name">開機時自動啟動</span>
-          <span class="alert-panel__toggle-hint">登入系統後直接常駐系統匣，不開啟儀表板</span>
+      <div class="settings-panel__toggle">
+        <span class="settings-panel__toggle-info">
+          <span class="settings-panel__toggle-name">開機時自動啟動</span>
+          <span class="settings-panel__toggle-hint">登入系統後直接常駐系統匣，不開啟儀表板</span>
         </span>
         <BaseSwitch v-model="isLaunchAtLogin" label="開機時自動啟動" />
       </div>
-      <div class="alert-panel__toggle">
-        <span class="alert-panel__toggle-info">
-          <span class="alert-panel__toggle-name">自動檢查更新</span>
-          <span class="alert-panel__toggle-hint">{{ UPDATE_HINT }}</span>
+      <div class="settings-panel__toggle">
+        <span class="settings-panel__toggle-info">
+          <span class="settings-panel__toggle-name">自動檢查更新</span>
+          <span class="settings-panel__toggle-hint">{{ UPDATE_HINT }}</span>
         </span>
         <BaseSwitch v-model="isAutoUpdateCheck" label="自動檢查更新" />
       </div>
@@ -55,7 +59,7 @@ const UPDATE_HINT = window.quotaApi.platform === 'darwin'
 </template>
 
 <style scoped lang="scss">
-.alert-panel {
+.settings-panel {
   display: flex;
   flex: 1 1 30rem;
   flex-direction: column;
@@ -75,10 +79,21 @@ const UPDATE_HINT = window.quotaApi.platform === 'darwin'
     font-weight: 700;
   }
 
-  &__fields {
+  &__group {
     display: flex;
     flex-direction: column;
     gap: 0.875rem;
+
+    &--divided {
+      padding-top: 1rem;
+      border-top: 1px solid var(--custom-color-line);
+    }
+  }
+
+  &__group-title {
+    font-size: var(--custom-font-size-base);
+    font-weight: 600;
+    color: var(--custom-color-body);
   }
 
   &__toggle {

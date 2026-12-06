@@ -5,7 +5,7 @@ import type { ProviderId } from '@shared/types/models/quota.model';
 import type { ResetReminder, ThemeMode } from '@shared/types/models/settings.model';
 import AppFooter from '@/components/layout/AppFooter.vue';
 import AppHeader from '@/components/layout/AppHeader.vue';
-import AlertSettingsPanel from '@/components/quota/AlertSettingsPanel.vue';
+import SettingsPanel from '@/components/quota/SettingsPanel.vue';
 import ProviderCard from '@/components/quota/ProviderCard.vue';
 import ResetStrip from '@/components/quota/ResetStrip.vue';
 import ToolMonitorPanel from '@/components/quota/ToolMonitorPanel.vue';
@@ -50,8 +50,8 @@ const handleSync = () => quotaStore.sync();
 const handleHide = () => window.quotaApi.hideDashboard();
 const handleToggleProvider = (providerId: ProviderId, isMonitored: boolean) => quotaStore.setProviderMonitored(providerId, isMonitored);
 
-const handleOpenAlertSettings = () => {
-  const panel = document.getElementById('alert-settings');
+const handleOpenSettings = () => {
+  const panel = document.getElementById('settings');
   panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   panel?.focus({ preventScroll: true });
 };
@@ -68,7 +68,7 @@ const handleOpenAlertSettings = () => {
         :is-syncing="isSyncing"
         @sync="handleSync"
         @hide="handleHide"
-        @open-alert-settings="handleOpenAlertSettings"
+        @open-settings="handleOpenSettings"
       />
 
       <p v-if="quotaStore.errorMessage" class="dashboard-view__error" role="alert">{{ quotaStore.errorMessage }}</p>
@@ -97,7 +97,7 @@ const handleOpenAlertSettings = () => {
           @recheck="handleSync"
           @toggle="handleToggleProvider"
         />
-        <AlertSettingsPanel
+        <SettingsPanel
           v-model:alert-threshold="alertThreshold"
           v-model:reset-reminder="resetReminder"
           v-model:sync-interval-minutes="syncIntervalMinutes"

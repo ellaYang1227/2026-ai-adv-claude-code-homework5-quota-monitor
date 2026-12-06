@@ -27,7 +27,7 @@
 | 用量與重置提醒 | 用量達門檻（80／90／95%）、重置前 15 分鐘或重置時發出系統通知，同一個週期只通知一次 | 用完被擋下才發現 |
 | 官方額度規則 | 每張卡片可展開「計算方式」，整理各家官方說明的 5 小時、每週與方案倍數規則，附官方連結 | 翻各家說明頁、文章 |
 | 系統匣常駐 | 左鍵開啟快速面板、右鍵選單（開啟儀表板／立即同步／結束程式），底部顯示「最需注意」的額度；可設定開機自動啟動 | 每次要查都得切換視窗、輸入指令 |
-| 自動更新 | 每 6 小時到 GitHub Releases 檢查新版本。Windows 在背景下載、結束程式時自動安裝；macOS 因沒有付費簽章，改為通知並開啟下載頁。可在「提醒規則」關閉 | 自己留意新版本、重新下載安裝 |
+| 自動更新 | 每 6 小時到 GitHub Releases 檢查新版本。Windows 在背景下載、結束程式時自動安裝；macOS 因沒有付費簽章，改為通知並開啟下載頁。可在「設定」關閉 | 自己留意新版本、重新下載安裝 |
 | 狀態引導 | 未登入時直接顯示要執行的登入指令；未安裝的工具不提醒，也可以關閉不用的工具 | 讀不到用量時不知道原因 |
 
 > Claude 與 Antigravity（需安裝 Antigravity CLI `agy`）可讀取實際用量；Codex 目前只偵測安裝與登入狀態、顯示官方規則，詳見「[已知限制](#已知限制)」。
@@ -116,7 +116,7 @@ macOS 若顯示「已損毀，無法打開」，在終端機執行下列指令�
 xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 ```
 
-使用前提：電腦上要有 Claude Code 並已登入（`claude auth login`），否則 Claude 會顯示未安裝或未登入。想要開機就常駐系統匣，可在儀表板「提醒規則」打開「開機時自動啟動」。之後的新版本會自動更新（Windows）或通知（macOS），不必再回來下載，見「功能特色」的自動更新。目前版本顯示在儀表板最底部、系統匣面板標題上方，以及系統匣右鍵選單最下方。
+使用前提：電腦上要有 Claude Code 並已登入（`claude auth login`），否則 Claude 會顯示未安裝或未登入。想要開機就常駐系統匣，可在儀表板「設定」打開「開機時自動啟動」。之後的新版本會自動更新（Windows）或通知（macOS），不必再回來下載，見「功能特色」的自動更新。目前版本顯示在儀表板最底部、系統匣面板標題上方，以及系統匣右鍵選單最下方。
 
 ### 移除
 
@@ -139,7 +139,7 @@ xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 | 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。Windows 自動更新下載的安裝檔暫存在 `%LOCALAPPDATA%6-ai-adv-claude-code-homework5-quota-monitor-updater`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
 | 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除，Windows 解除安裝時也會清除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
 | 系統通知 | 用量門檻、重置提醒，以及第一次縮到系統匣時的提示，只在本機顯示 |
-| 連到的網址 | 自動檢查更新（預設開啟，可在「提醒規則」關閉）：啟動 30 秒後與每 6 小時，以 HTTPS 讀取本專案 GitHub Releases 的版本資訊（`github.com`），Windows 有新版時再下載安裝檔；GitHub 會看到一般的下載請求（IP 位址等）。除此之外程式不發出網路請求：畫面的 CSP 只允許本機資源（開發模式另允許熱更新用的 `ws://localhost`，安裝版沒有），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google；點儀表板底部「版本紀錄」時開啟本專案的 GitHub Releases 頁 |
+| 連到的網址 | 自動檢查更新（預設開啟，可在「設定」關閉）：啟動 30 秒後與每 6 小時，以 HTTPS 讀取本專案 GitHub Releases 的版本資訊（`github.com`），Windows 有新版時再下載安裝檔；GitHub 會看到一般的下載請求（IP 位址等）。除此之外程式不發出網路請求：畫面的 CSP 只允許本機資源（開發模式另允許熱更新用的 `ws://localhost`，安裝版沒有），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google；點儀表板底部「版本紀錄」時開啟本專案的 GitHub Releases 頁 |
 | 送出的資料 | 無：檢查更新只下載，不上傳任何內容 |
 | 更新的安全性 | 新版安裝檔必須符合同一個 Release 的 `latest.yml` 所記錄的 SHA-512 才會安裝；因沒有程式碼簽章，安全性取決於 GitHub 儲存庫與 Release 未被竄改 |
 | 需要的權限 | 不需要系統管理員權限；Windows 預設安裝在使用者資料夾 |
