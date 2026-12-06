@@ -30,7 +30,7 @@
 | 自動更新 | 每 6 小時到 GitHub Releases 檢查新版本。Windows 在背景下載、結束程式時自動安裝；macOS 因沒有付費簽章，改為通知並開啟下載頁。可在「提醒規則」關閉 | 自己留意新版本、重新下載安裝 |
 | 狀態引導 | 未登入時直接顯示要執行的登入指令；未安裝的工具不提醒，也可以關閉不用的工具 | 讀不到用量時不知道原因 |
 
-> Codex 與 Antigravity 目前只偵測安裝與登入狀態、顯示官方規則，還不能讀取實際用量，詳見「[已知限制](#已知限制)」。
+> Claude 與 Antigravity（需安裝 Antigravity CLI `agy`）可讀取實際用量；Codex 目前只偵測安裝與登入狀態、顯示官方規則，詳見「[已知限制](#已知限制)」。
 
 ## 作品截圖
 
@@ -53,7 +53,7 @@ flowchart LR
     A["claude auth status<br/>登入狀態與方案"]
     B["claude -p /usage<br/>5 小時與每週用量"]
     C["codex login status<br/>登入狀態"]
-    D["agy usage --json<br/>登入狀態（Antigravity CLI）"]
+    D["agy usage --json<br/>登入狀態與各模型群組用量（Antigravity CLI）"]
   end
 
   subgraph MAIN["Electron 主程序"]
@@ -133,9 +133,9 @@ xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 
 | 項目 | 內容 |
 |------|------|
-| 執行的指令 | 找執行檔：Windows `where.exe`、macOS `which`，查找 `claude`、`codex`、`antigravity`、`agy`。Claude：`claude auth status`、`claude -p --no-session-persistence "/usage"`（舊版 CLI 不支援此參數時改用 `claude -p "/usage"`）；Codex：`codex login status`；Antigravity：`agy usage --json`（只查詢帳號額度，不開啟 AI 對話）。參數都是程式內固定的字串，不接受外部輸入；Windows 的 `.cmd` 經由 `cmd.exe` 執行。執行時會在「子程序」的 PATH 後面補上常見安裝路徑（`~/.local/bin`、npm 全域路徑、Homebrew 路徑，以及 Windows 的 `%LOCALAPPDATA%agyin`），不修改系統環境變數 |
+| 執行的指令 | 找執行檔：Windows `where.exe`、macOS `which`，查找 `claude`、`codex`、`antigravity`、`agy`。Claude：`claude auth status`、`claude -p --no-session-persistence "/usage"`（舊版 CLI 不支援此參數時改用 `claude -p "/usage"`）；Codex：`codex login status`；Antigravity：`agy usage --json`（只查詢帳號額度，不開啟 AI 對話）。參數都是程式內固定的字串，不接受外部輸入；Windows 的 `.cmd` 經由 `cmd.exe` 執行。執行時會在「子程序」的 PATH 後面補上常見安裝路徑（`~/.local/bin`、npm 全域路徑、Homebrew 路徑，以及 Windows 的 `%LOCALAPPDATA%\agy\bin`），不修改系統環境變數 |
 | Claude Code 設定 | `claude -p` 會以你自己的 Claude Code 設定執行；如果你設定了 SessionStart 等 hooks，可能會在每次同步時被觸發 |
-| 讀取的檔案 | 讀取自己的 `settings.json`。不讀任何登入憑證、token 或對話紀錄，登入資料由各家 CLI 自己讀取；`claude auth status` 的輸出只取登入狀態與方案名稱，不保存其他欄位。只檢查 Antigravity 是否安裝：PATH 上的 `antigravity` 或 `agy`，或 IDE 安裝路徑（Windows `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`；macOS `/Applications` 或 `~/Applications` 下的 `Antigravity.app`），不讀內容 |
+| 讀取的檔案 | 讀取自己的 `settings.json`。不讀任何登入憑證、token 或對話紀錄，登入資料由各家 CLI 自己讀取；`claude auth status` 的輸出只取登入狀態與方案名稱，`agy usage --json` 的輸出只取各額度的剩餘比例與重置時間，不保存其他欄位。只檢查 Antigravity 是否安裝：PATH 上的 `antigravity` 或 `agy`，或 IDE 安裝路徑（Windows `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`；macOS `/Applications` 或 `~/Applications` 下的 `Antigravity.app`），不讀內容 |
 | 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。Windows 自動更新下載的安裝檔暫存在 `%LOCALAPPDATA%6-ai-adv-claude-code-homework5-quota-monitor-updater`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
 | 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除，Windows 解除安裝時也會清除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
 | 系統通知 | 用量門檻、重置提醒，以及第一次縮到系統匣時的提示，只在本機顯示 |
@@ -293,7 +293,7 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 | 項目 | 現況 |
 |------|------|
 | Codex 用量 | 只偵測安裝與 `codex login status`；已登入時顯示「無法自動讀取」與官方規則，`/status` 能否非互動讀取尚未驗證 |
-| Antigravity 用量 | 以 `agy usage --json` 判斷登入狀態（未登入時提示執行 `agy` 登入）；已登入時的輸出格式尚未取得，所以還不顯示用量。只裝 IDE、沒有 `agy` 時只能偵測是否安裝 |
+| Antigravity 用量 | 以 `agy usage --json` 讀取各模型群組的剩餘比例與重置時間（agy 1.5.25 實測，查詢不耗用額度）。只用 Free 方案驗證過（只有 Gemini 每週額度）；AI Pro／Ultra 的 5 小時與 Claude／GPT 額度依 JSON 結構推測，名稱不符時會沿用 agy 回傳的群組名稱。方案名稱 agy 沒有回報，顯示「方案未知」。只裝 IDE、沒有 `agy` 時只能偵測是否安裝 |
 | 程式碼簽章 | 沒有購買憑證：Windows 未簽章、macOS 只有 ad-hoc 簽章且未經 Apple 公證，第一次開啟會被系統警告（處理方式見「[安裝](#使用方式)」） |
 | 自動更新（macOS） | 沒有 Apple Developer ID 簽章，系統不允許自動安裝，只能通知後手動下載 |
 | 自動更新（Windows） | 安裝檔未簽章，只以 SHA-512 確認檔案完整；在加入此功能前自行打包安裝的版本不會自動更新，需手動安裝一次 |
