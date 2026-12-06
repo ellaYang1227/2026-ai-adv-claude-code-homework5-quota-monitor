@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { ProviderStatus } from '@shared/types/models/quota.model';
 import type { ProviderId } from '@shared/types/models/quota.model';
 import type { ResetReminder, ThemeMode } from '@shared/types/models/settings.model';
+import AppFooter from '@/components/layout/AppFooter.vue';
 import AppHeader from '@/components/layout/AppHeader.vue';
 import AlertSettingsPanel from '@/components/quota/AlertSettingsPanel.vue';
 import ProviderCard from '@/components/quota/ProviderCard.vue';
@@ -104,6 +105,8 @@ const handleOpenAlertSettings = () => {
           v-model:is-auto-update-check="isAutoUpdateCheck"
         />
       </div>
+
+      <AppFooter />
     </div>
   </div>
 </template>

@@ -13,6 +13,7 @@ export const IpcChannel = {
   HideDashboard: 'window:hide-dashboard',
   ResizeTray: 'window:resize-tray',
   OpenExternal: 'shell:open-external',
+  GetAppVersion: 'app:get-version',
 } as const;
 export type IpcChannel = (typeof IpcChannel)[keyof typeof IpcChannel];
 
@@ -38,4 +39,6 @@ export interface QuotaApi {
   resizeTray: (height: number) => void
   /** 用預設瀏覽器開啟官方說明連結（只允許白名單網域） */
   openExternal: (url: string) => void
+  /** 目前版本（來自 package.json） */
+  getAppVersion: () => Promise<string>
 }

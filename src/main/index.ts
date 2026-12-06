@@ -119,6 +119,7 @@ const startApp = async () => {
     onSync: () => quotaService.sync(),
     onQuit: () => app.quit(),
     onInstallUpdate: () => updateService.quitAndInstall(),
+    version: app.getVersion(),
   });
 
   app.on('before-quit', () => {

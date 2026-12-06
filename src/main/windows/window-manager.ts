@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron';
 import type { Rectangle } from 'electron';
+import { EXTERNAL_LINK_URL_LIST } from '@shared/constants/APP_LINKS';
 import { EXTERNAL_LINK_HOST_LIST } from '@shared/constants/QUOTA_RULES';
 
 type RendererRoute = 'dashboard' | 'tray';
@@ -38,14 +39,15 @@ interface WindowManagerOptions {
 }
 
 /**
- * 判斷網址是否可以用外部瀏覽器開啟（只允許 https 與官方說明網域）
+ * 判斷網址是否可以用外部瀏覽器開啟（只允許 https 的官方說明網域，以及個別列出的完整網址）
  * @param url - 要開啟的網址
  * @returns 是否允許
  */
 export const isAllowedExternalUrl = (url: string): boolean => {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:' && EXTERNAL_LINK_HOST_LIST.includes(parsed.hostname);
+    if (parsed.protocol !== 'https:') return false;
+    return EXTERNAL_LINK_HOST_LIST.includes(parsed.hostname) || EXTERNAL_LINK_URL_LIST.includes(parsed.href);
   } catch (_error) {
     return false;
   }

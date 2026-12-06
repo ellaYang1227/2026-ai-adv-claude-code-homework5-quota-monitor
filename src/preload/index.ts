@@ -21,6 +21,7 @@ const quotaApi: QuotaApi = {
   hideDashboard: () => ipcRenderer.send(IpcChannel.HideDashboard),
   resizeTray: (height) => ipcRenderer.send(IpcChannel.ResizeTray, height),
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
+  getAppVersion: () => ipcRenderer.invoke(IpcChannel.GetAppVersion),
 };
 
 contextBridge.exposeInMainWorld('quotaApi', quotaApi);

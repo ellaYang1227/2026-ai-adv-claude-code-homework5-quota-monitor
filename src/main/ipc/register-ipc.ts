@@ -1,4 +1,4 @@
-import { ipcMain, shell } from 'electron';
+import { app, ipcMain, shell } from 'electron';
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import { IpcChannel } from '@shared/types/api/ipc.types';
 import type { AppSettings } from '@shared/types/models/settings.model';
@@ -49,6 +49,7 @@ export const registerIpc = (dependencies: IpcDependencies) => {
   handleTrusted(IpcChannel.GetSnapshot, () => quotaService.getSnapshot());
   handleTrusted(IpcChannel.Sync, () => quotaService.sync());
   handleTrusted(IpcChannel.GetSettings, () => settingsStore.get());
+  handleTrusted(IpcChannel.GetAppVersion, () => app.getVersion());
 
   handleTrusted(IpcChannel.UpdateSettings, async (patch) => {
     if (!isRecord(patch)) return settingsStore.get();

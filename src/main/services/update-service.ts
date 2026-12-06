@@ -1,10 +1,10 @@
 import { app, shell } from 'electron';
 import electronUpdater from 'electron-updater';
+import { RELEASE_PAGE_URL } from '@shared/constants/APP_LINKS';
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 /** 啟動後稍等再檢查，避免和第一次同步用量搶資源 */
 const FIRST_CHECK_DELAY_MS = 30 * 1000;
-const RELEASE_PAGE_URL = 'https://github.com/ellaYang1227/2026-ai-adv-claude-code-homework5-quota-monitor/releases/latest';
 /**
  * macOS 沒有 Apple Developer ID 簽章時，系統不允許自動安裝更新
  * 因此 macOS 只檢查並通知，由使用者到下載頁手動安裝
@@ -53,7 +53,7 @@ export const createUpdateService = (options: UpdateServiceOptions): UpdateServic
     options.notify({
       title: `AI 額度監控有新版本 ${info.version}`,
       body: '點這裡開啟下載頁，下載後覆蓋安裝即可，設定會保留。',
-      onClick: () => shell.openExternal(RELEASE_PAGE_URL),
+      onClick: () => shell.openExternal(`${RELEASE_PAGE_URL}/latest`),
     });
   });
 
