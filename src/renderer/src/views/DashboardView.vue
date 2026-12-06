@@ -125,7 +125,7 @@ const handleOpenAlertSettings = () => {
     flex-direction: column;
     gap: 1.25rem;
     max-width: 80rem;
-    padding: 1.75rem 1.5rem 3.5rem;
+    padding: 1.75rem 1.5rem 0.75rem;
     margin: 0 auto;
   }
 
