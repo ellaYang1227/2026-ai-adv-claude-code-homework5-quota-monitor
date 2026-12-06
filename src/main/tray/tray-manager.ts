@@ -20,8 +20,6 @@ interface TrayManagerOptions {
   onSync: () => void
   onQuit: () => void
   onInstallUpdate: () => void
-  /** 目前版本，顯示在右鍵選單最下方 */
-  version: string
 }
 
 const APP_NAME = 'AI 額度監控';
@@ -64,8 +62,6 @@ export const createTrayManager = (options: TrayManagerOptions): TrayManager => {
       { type: 'separator' },
       ...(readyVersion === null ? [] : [{ label: `重新啟動以更新到 ${readyVersion}`, click: options.onInstallUpdate }, { type: 'separator' as const }]),
       { label: '結束程式', click: options.onQuit },
-      { type: 'separator' },
-      { label: `版本 ${options.version}`, enabled: false },
     ]);
   let contextMenu = buildContextMenu();
 
