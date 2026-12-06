@@ -37,5 +37,6 @@ export const sanitizeSettings = (raw: unknown): AppSettings => {
     syncIntervalMinutes: pickOneOf(raw.syncIntervalMinutes, SYNC_INTERVAL_MINUTE_LIST, DEFAULT_SETTINGS.syncIntervalMinutes),
     pausedProviderIdList,
     hasShownTrayHint: raw.hasShownTrayHint === true,
+    isLaunchAtLogin: raw.isLaunchAtLogin === true,
   };
 };

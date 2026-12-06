@@ -8,6 +8,7 @@ import { antigravityProvider } from './providers/antigravity-provider';
 import { claudeProvider } from './providers/claude-provider';
 import { codexProvider } from './providers/codex-provider';
 import { createAlertService } from './services/alert-service';
+import { applyLaunchAtLogin, isLaunchedAtLogin, readLaunchAtLogin } from './services/login-item';
 import { createQuotaService } from './services/quota-service';
 import { createSettingsStore } from './services/settings-store';
 import { createTrayManager } from './tray/tray-manager';
@@ -18,7 +19,9 @@ const TICK_INTERVAL_MS = 30 * 1000;
 const MINUTE_MS = 60 * 1000;
 const IS_MAC = process.platform === 'darwin';
 
-const getResourcePath = (fileName: string): string => join(app.getAppPath(), 'resources', fileName);
+// 安裝版的圖示放在 asar 外（extraResources），系統通知才讀得到實體檔案
+const getResourcePath = (fileName: string): string =>
+  join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', fileName);
 
 const showNotification = (title: string, body: string) => {
   if (!Notification.isSupported()) return;
@@ -46,6 +49,12 @@ const startApp = async () => {
 
   const settingsStore = await createSettingsStore(join(app.getPath('userData'), 'settings.json'));
   nativeTheme.themeSource = settingsStore.get().themeMode;
+
+  // 以系統實際狀態為準，使用者可能在工作管理員或系統設定中關掉開機啟動
+  const osLaunchAtLogin = readLaunchAtLogin();
+  if (osLaunchAtLogin !== null && osLaunchAtLogin !== settingsStore.get().isLaunchAtLogin) {
+    await settingsStore.update({ isLaunchAtLogin: osLaunchAtLogin });
+  }
 
   const alertService = createAlertService((message) => showNotification(message.title, message.body));
 
@@ -77,6 +86,7 @@ const startApp = async () => {
     windowManager,
     onSettingsChanged: (previous, next) => {
       if (previous.themeMode !== next.themeMode) nativeTheme.themeSource = next.themeMode;
+      if (previous.isLaunchAtLogin !== next.isLaunchAtLogin) applyLaunchAtLogin(next.isLaunchAtLogin);
       const isPausedListChanged = previous.pausedProviderIdList.join() !== next.pausedProviderIdList.join();
       if (isPausedListChanged) quotaService.sync();
     },
@@ -99,7 +109,8 @@ const startApp = async () => {
   app.on('second-instance', () => windowManager.showDashboard());
   app.on('activate', () => windowManager.showDashboard());
 
-  windowManager.showDashboard();
+  // 開機自動啟動時只常駐系統匣，不打擾使用者
+  if (!isLaunchedAtLogin()) windowManager.showDashboard();
   quotaService.sync();
 
   setInterval(() => {

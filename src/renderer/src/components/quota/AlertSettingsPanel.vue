@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ALERT_THRESHOLD_LIST, ResetReminder, SYNC_INTERVAL_MINUTE_LIST } from '@shared/types/models/settings.model';
 import BaseSelect from '@/components/base/BaseSelect.vue';
+import BaseSwitch from '@/components/base/BaseSwitch.vue';
 import type { SelectOption } from '@/types/quota-view.types';
 
 const alertThreshold = defineModel<number>('alertThreshold', { required: true });
 const resetReminder = defineModel<ResetReminder>('resetReminder', { required: true });
 const syncIntervalMinutes = defineModel<number>('syncIntervalMinutes', { required: true });
+const isLaunchAtLogin = defineModel<boolean>('isLaunchAtLogin', { required: true });
 
 const THRESHOLD_OPTION_LIST: SelectOption<number>[] = ALERT_THRESHOLD_LIST.map((value) => ({ value, label: `${value}%` }));
 
@@ -28,6 +30,13 @@ const SYNC_INTERVAL_OPTION_LIST: SelectOption<number>[] = SYNC_INTERVAL_MINUTE_L
       <BaseSelect v-model="alertThreshold" label="THRESHOLD · 用量達到時提醒" :option-list="THRESHOLD_OPTION_LIST" is-mono />
       <BaseSelect v-model="resetReminder" label="RESET · 重置前提醒" :option-list="RESET_REMINDER_OPTION_LIST" />
       <BaseSelect v-model="syncIntervalMinutes" label="SYNC · 同步頻率" :option-list="SYNC_INTERVAL_OPTION_LIST" />
+      <div class="alert-panel__startup">
+        <span class="alert-panel__startup-info">
+          <span class="alert-panel__startup-name">開機時自動啟動</span>
+          <span class="alert-panel__startup-hint">登入系統後直接常駐系統匣，不開啟儀表板</span>
+        </span>
+        <BaseSwitch v-model="isLaunchAtLogin" label="開機時自動啟動" />
+      </div>
     </div>
   </section>
 </template>
@@ -57,6 +66,34 @@ const SYNC_INTERVAL_OPTION_LIST: SelectOption<number>[] = SYNC_INTERVAL_MINUTE_L
     display: flex;
     flex-direction: column;
     gap: 0.875rem;
+  }
+
+  &__startup {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 3.625rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.875rem;
+    border: 1px solid var(--custom-color-line);
+    border-radius: var(--custom-radius-md);
+    background-color: var(--custom-color-panel-hi);
+  }
+
+  &__startup-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__startup-name {
+    font-size: var(--custom-font-size-base);
+    font-weight: 600;
+  }
+
+  &__startup-hint {
+    font-size: var(--custom-font-size-sm);
+    color: var(--custom-color-muted);
   }
 }
 </style>

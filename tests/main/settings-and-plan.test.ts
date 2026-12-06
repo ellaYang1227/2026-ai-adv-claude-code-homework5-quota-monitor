@@ -42,6 +42,11 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ pausedProviderIdList: ['codex', 'codex', 'unknown', 3] }).pausedProviderIdList).toEqual(['codex']);
   });
 
+  it('開機自動啟動只接受 true，其餘視為關閉', () => {
+    expect(sanitizeSettings({ isLaunchAtLogin: true }).isLaunchAtLogin).toBe(true);
+    expect(sanitizeSettings({ isLaunchAtLogin: 'yes' }).isLaunchAtLogin).toBe(false);
+  });
+
   it('允許 0 分鐘（只手動同步）', () => {
     expect(sanitizeSettings({ syncIntervalMinutes: 0 }).syncIntervalMinutes).toBe(0);
   });

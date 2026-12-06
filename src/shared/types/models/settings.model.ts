@@ -28,6 +28,8 @@ export interface AppSettings {
   pausedProviderIdList: ProviderId[]
   /** 是否已顯示過「已縮到系統匣」的提示 */
   hasShownTrayHint: boolean
+  /** 登入系統時自動啟動（只在安裝版生效） */
+  isLaunchAtLogin: boolean
 }
 
 export const ALERT_THRESHOLD_LIST = [80, 90, 95] as const;
@@ -40,4 +42,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   syncIntervalMinutes: 5,
   pausedProviderIdList: [],
   hasShownTrayHint: false,
+  isLaunchAtLogin: false,
 };
