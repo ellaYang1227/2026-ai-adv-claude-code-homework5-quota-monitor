@@ -1,9 +1,10 @@
 import { ipcMain, shell } from 'electron';
+import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import { IpcChannel } from '@shared/types/api/ipc.types';
 import type { AppSettings } from '@shared/types/models/settings.model';
 import type { QuotaService } from '../services/quota-service';
 import type { SettingsStore } from '../services/settings-store';
-import { isAllowedExternalUrl } from '../windows/window-manager';
+import { isAllowedExternalUrl, isAppPageUrl } from '../windows/window-manager';
 import type { WindowManager } from '../windows/window-manager';
 
 interface IpcDependencies {
@@ -17,18 +18,39 @@ interface IpcDependencies {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** 只接受來自程式自己畫面的 IPC（Electron 安全檢查清單：驗證訊息來源） */
+const isTrustedSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean => {
+  const senderUrl = event.senderFrame?.url;
+  return senderUrl !== undefined && isAppPageUrl(senderUrl);
+};
+
+/** 註冊需要回傳值的 IPC；來源不明時拒絕 */
+const handleTrusted = (channel: IpcChannel, handler: (payload: unknown) => unknown) => {
+  ipcMain.handle(channel, (event, payload: unknown) => {
+    if (!isTrustedSender(event)) throw new Error('拒絕來源不明的請求');
+    return handler(payload);
+  });
+};
+
+/** 註冊單向通知的 IPC；來源不明時忽略 */
+const onTrusted = (channel: IpcChannel, listener: (payload: unknown) => void) => {
+  ipcMain.on(channel, (event, payload: unknown) => {
+    if (isTrustedSender(event)) listener(payload);
+  });
+};
+
 /**
- * 註冊畫面可呼叫的 IPC；畫面送來的資料一律視為不可信，驗證後才使用
+ * 註冊畫面可呼叫的 IPC；先驗證來源，畫面送來的資料也一律視為不可信，驗證後才使用
  * @param dependencies - 主程序服務
  */
 export const registerIpc = (dependencies: IpcDependencies) => {
   const { quotaService, settingsStore, windowManager } = dependencies;
 
-  ipcMain.handle(IpcChannel.GetSnapshot, () => quotaService.getSnapshot());
-  ipcMain.handle(IpcChannel.Sync, () => quotaService.sync());
-  ipcMain.handle(IpcChannel.GetSettings, () => settingsStore.get());
+  handleTrusted(IpcChannel.GetSnapshot, () => quotaService.getSnapshot());
+  handleTrusted(IpcChannel.Sync, () => quotaService.sync());
+  handleTrusted(IpcChannel.GetSettings, () => settingsStore.get());
 
-  ipcMain.handle(IpcChannel.UpdateSettings, async (_event, patch: unknown) => {
+  handleTrusted(IpcChannel.UpdateSettings, async (patch) => {
     if (!isRecord(patch)) return settingsStore.get();
     const previous = settingsStore.get();
     // sanitizeSettings 會在 store 內驗證每個欄位，不合法的值會被丟棄
@@ -38,12 +60,12 @@ export const registerIpc = (dependencies: IpcDependencies) => {
     return next;
   });
 
-  ipcMain.on(IpcChannel.OpenDashboard, () => windowManager.showDashboard());
-  ipcMain.on(IpcChannel.HideDashboard, () => windowManager.hideDashboard());
-  ipcMain.on(IpcChannel.ResizeTray, (_event, height: unknown) => {
+  onTrusted(IpcChannel.OpenDashboard, () => windowManager.showDashboard());
+  onTrusted(IpcChannel.HideDashboard, () => windowManager.hideDashboard());
+  onTrusted(IpcChannel.ResizeTray, (height) => {
     if (typeof height === 'number') windowManager.resizeTray(height);
   });
-  ipcMain.on(IpcChannel.OpenExternal, (_event, url: unknown) => {
+  onTrusted(IpcChannel.OpenExternal, (url) => {
     if (typeof url === 'string' && isAllowedExternalUrl(url)) shell.openExternal(url);
   });
 };

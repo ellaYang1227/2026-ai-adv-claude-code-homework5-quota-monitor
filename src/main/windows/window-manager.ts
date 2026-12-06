@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron';
 import type { Rectangle } from 'electron';
 import { EXTERNAL_LINK_HOST_LIST } from '@shared/constants/QUOTA_RULES';
@@ -53,12 +54,41 @@ export const isAllowedExternalUrl = (url: string): boolean => {
 const getBackgroundColor = (route: RendererRoute): string =>
   BACKGROUND_COLOR[route][nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
 
-const loadRoute = (window: BrowserWindow, route: RendererRoute) => {
+/** 開發伺服器網址；安裝版一律不使用，避免被環境變數導向其他網址 */
+const getDevServerUrl = (): string | null => {
   const devServerUrl = process.env.ELECTRON_RENDERER_URL;
-  if (!app.isPackaged && devServerUrl) {
+  return !app.isPackaged && devServerUrl ? devServerUrl : null;
+};
+
+const getRendererFilePath = (): string => join(__dirname, '../renderer/index.html');
+
+/**
+ * 判斷網址是否為程式自己的畫面（用於導覽限制與 IPC 來源驗證）
+ * @param url - 要檢查的網址
+ * @returns 開發模式只允許開發伺服器；安裝版只允許打包內的 index.html（忽略 #/ 路由）
+ */
+export const isAppPageUrl = (url: string): boolean => {
+  try {
+    const parsed = new URL(url);
+    const devServerUrl = getDevServerUrl();
+    if (devServerUrl !== null) return parsed.origin === new URL(devServerUrl).origin;
+    parsed.hash = '';
+    const appPageHref = pathToFileURL(getRendererFilePath()).href;
+    // Windows 路徑不分大小寫
+    return process.platform === 'win32'
+      ? parsed.href.toLowerCase() === appPageHref.toLowerCase()
+      : parsed.href === appPageHref;
+  } catch (_error) {
+    return false;
+  }
+};
+
+const loadRoute = (window: BrowserWindow, route: RendererRoute) => {
+  const devServerUrl = getDevServerUrl();
+  if (devServerUrl !== null) {
     window.loadURL(`${devServerUrl}#/${route}`);
   } else {
-    window.loadFile(join(__dirname, '../renderer/index.html'), { hash: `/${route}` });
+    window.loadFile(getRendererFilePath(), { hash: `/${route}` });
   }
 };
 
@@ -69,8 +99,7 @@ const guardNavigation = (window: BrowserWindow) => {
     return { action: 'deny' };
   });
   window.webContents.on('will-navigate', (event, url) => {
-    const isAppPage = url.startsWith('file://') || (process.env.ELECTRON_RENDERER_URL !== undefined && url.startsWith(process.env.ELECTRON_RENDERER_URL));
-    if (isAppPage) return;
+    if (isAppPageUrl(url)) return;
     event.preventDefault();
     if (isAllowedExternalUrl(url)) shell.openExternal(url);
   });
