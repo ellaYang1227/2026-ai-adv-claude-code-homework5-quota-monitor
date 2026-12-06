@@ -26,7 +26,7 @@ export const codexProvider: QuotaProvider = {
 
       return createSnapshot(ProviderId.Codex, ProviderStatus.Offline, {
         source: SOURCE,
-        errorMessage: '尚未支援自動讀取 Codex 用量，目前只顯示官方額度規則。',
+        errorMessage: '已登入。尚未支援解析 Codex 用量，目前只顯示官方額度規則；可在 Codex CLI 輸入 /status 查看。',
       });
     } catch (error) {
       return createSnapshot(ProviderId.Codex, ProviderStatus.Offline, { source: SOURCE, errorMessage: toErrorMessage(error) });
