@@ -1,0 +1,99 @@
+import { spawn } from 'node:child_process';
+import { homedir } from 'node:os';
+import { delimiter, join } from 'node:path';
+
+export interface CommandResult {
+  stdout: string
+  stderr: string
+  exitCode: number
+}
+
+export interface RunCommandOptions {
+  timeoutMs: number
+}
+
+const IS_WINDOWS = process.platform === 'win32';
+const MAX_OUTPUT_LENGTH = 1024 * 1024;
+
+/**
+ * 從 Finder / 開始選單啟動的 GUI 程式，PATH 常常不含使用者自己裝的 CLI 路徑，這裡補上常見位置
+ */
+const EXTRA_PATH_LIST = IS_WINDOWS
+  ? [join(homedir(), '.local', 'bin'), join(homedir(), 'AppData', 'Roaming', 'npm')]
+  : [join(homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.npm-global', 'bin')];
+
+const buildCommandEnv = (): NodeJS.ProcessEnv => {
+  const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
+  const currentPathList = (process.env[pathKey] ?? '').split(delimiter).filter(Boolean);
+  const mergedPathList = [...new Set([...currentPathList, ...EXTRA_PATH_LIST])];
+  return { ...process.env, [pathKey]: mergedPathList.join(delimiter), NO_COLOR: '1', FORCE_COLOR: '0' };
+};
+
+/**
+ * 執行外部指令並收集輸出；指令以非 0 結束不會丟錯，由呼叫端依 exitCode 判斷
+ * @param file - 執行檔完整路徑
+ * @param argList - 參數（只使用程式內的固定字串，不接受使用者輸入）
+ * @param options.timeoutMs - 逾時毫秒數，逾時會終止程序並丟錯
+ * @returns 標準輸出、錯誤輸出與結束碼
+ * @throws {Error} 無法啟動、逾時或輸出過大時
+ */
+export const runCommand = (file: string, argList: string[], options: RunCommandOptions): Promise<CommandResult> =>
+  new Promise((resolve, reject) => {
+    // Windows 上 .cmd / .bat 必須透過 shell 啟動；參數皆為固定字串，路徑加上引號避免空白問題
+    const needsShell = IS_WINDOWS && /\.(cmd|bat)$/i.test(file);
+    const child = spawn(needsShell ? `"${file}"` : file, argList, {
+      env: buildCommandEnv(),
+      shell: needsShell,
+      windowsHide: true,
+    });
+
+    let stdout = '';
+    let stderr = '';
+    let isSettled = false;
+
+    const settle = (callback: () => void) => {
+      if (isSettled) return;
+      isSettled = true;
+      clearTimeout(timer);
+      callback();
+    };
+
+    const timer = setTimeout(() => {
+      child.kill();
+      settle(() => reject(new Error(`指令逾時（${Math.round(options.timeoutMs / 1000)} 秒）`)));
+    }, options.timeoutMs);
+
+    const append = (current: string, chunk: Buffer): string => {
+      const next = current + chunk.toString('utf8');
+      if (next.length > MAX_OUTPUT_LENGTH) {
+        child.kill();
+        settle(() => reject(new Error('指令輸出過大')));
+      }
+      return next;
+    };
+
+    child.stdout.on('data', (chunk: Buffer) => { stdout = append(stdout, chunk); });
+    child.stderr.on('data', (chunk: Buffer) => { stderr = append(stderr, chunk); });
+    child.on('error', (error) => settle(() => reject(error)));
+    child.on('close', (exitCode) => settle(() => resolve({ stdout, stderr, exitCode: exitCode ?? -1 })));
+
+    // 不提供任何輸入，避免 CLI 等待 stdin
+    child.stdin.end();
+  });
+
+/**
+ * 在 PATH（含補上的常見路徑）中尋找執行檔
+ * @param name - 指令名稱，例如 `claude`
+ * @returns 第一個找到的完整路徑；找不到時回傳 null
+ */
+export const findExecutable = async (name: string): Promise<string | null> => {
+  try {
+    const result = await runCommand(IS_WINDOWS ? 'where.exe' : 'which', [name], { timeoutMs: 5000 });
+    if (result.exitCode !== 0) return null;
+    const pathList = result.stdout.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    // Windows 的 where 可能同時找到無副檔名的 shell 腳本與 .exe / .cmd，優先使用可直接執行的
+    return pathList.find((path) => !IS_WINDOWS || /\.(exe|cmd|bat)$/i.test(path)) ?? null;
+  } catch (_error) {
+    return null;
+  }
+};
