@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
 import type { ChildProcess, ChildProcessWithoutNullStreams } from 'node:child_process';
+import { constants } from 'node:fs';
+import { access, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { delimiter, isAbsolute, join } from 'node:path';
 
 export interface CommandResult {
   stdout: string
@@ -30,12 +32,34 @@ const EXTRA_PATH_LIST = IS_WINDOWS
     ]
   : [join(homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.npm-global', 'bin')];
 
-const buildCommandEnv = (): NodeJS.ProcessEnv => {
-  const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
-  const currentPathList = (process.env[pathKey] ?? '').split(delimiter).filter(Boolean);
-  const mergedPathList = [...new Set([...currentPathList, ...EXTRA_PATH_LIST])];
-  return { ...process.env, [pathKey]: mergedPathList.join(delimiter), NO_COLOR: '1', FORCE_COLOR: '0' };
+/**
+ * Windows 系統程式的完整路徑
+ * @remarks 只寫檔名時，Windows 會先在目前工作目錄尋找，工作目錄裡同名的檔案會被優先執行，所以一律使用完整路徑
+ */
+const SYSTEM32_PATH = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
+const CMD_PATH = process.env.ComSpec && isAbsolute(process.env.ComSpec) ? process.env.ComSpec : join(SYSTEM32_PATH, 'cmd.exe');
+const TASKKILL_PATH = join(SYSTEM32_PATH, 'taskkill.exe');
+
+/** Windows 上可直接執行的副檔名，依優先順序 */
+const WINDOWS_EXTENSION_LIST = ['.exe', '.cmd', '.bat'];
+
+const getPathKey = (): string => Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
+
+/**
+ * 子程序使用的 PATH：目前的 PATH 加上常見安裝路徑
+ * @returns 去除重複的目錄清單，保留原本的先後順序
+ */
+const getSearchPathList = (): string[] => {
+  const currentPathList = (process.env[getPathKey()] ?? '').split(delimiter).filter(Boolean);
+  return [...new Set([...currentPathList, ...EXTRA_PATH_LIST])];
 };
+
+const buildCommandEnv = (): NodeJS.ProcessEnv => ({
+  ...process.env,
+  [getPathKey()]: getSearchPathList().join(delimiter),
+  NO_COLOR: '1',
+  FORCE_COLOR: '0',
+});
 
 /**
  * 啟動外部指令（補上常見 PATH、隱藏視窗）
@@ -46,7 +70,7 @@ const buildCommandEnv = (): NodeJS.ProcessEnv => {
 export const spawnCommand = (file: string, argList: string[]): ChildProcessWithoutNullStreams => {
   // Windows 上 .cmd / .bat 必須交給 cmd.exe 執行；參數皆為程式內的固定字串，由 Node 負責加引號
   const isBatchFile = IS_WINDOWS && /\.(cmd|bat)$/i.test(file);
-  const command = isBatchFile ? (process.env.ComSpec ?? 'cmd.exe') : file;
+  const command = isBatchFile ? CMD_PATH : file;
   const commandArgList = isBatchFile ? ['/d', '/c', file, ...argList] : argList;
   return spawn(command, commandArgList, { env: buildCommandEnv(), windowsHide: true });
 };
@@ -58,7 +82,7 @@ export const spawnCommand = (file: string, argList: string[]): ChildProcessWitho
 export const killProcessTree = (child: ChildProcess): void => {
   if (child.exitCode !== null || child.pid === undefined) return;
   if (IS_WINDOWS) {
-    spawn('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }).on('error', () => child.kill());
+    spawn(TASKKILL_PATH, ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }).on('error', () => child.kill());
     return;
   }
   child.kill();
@@ -110,19 +134,34 @@ export const runCommand = (file: string, argList: string[], options: RunCommandO
     child.stdin.end();
   });
 
+const isExecutableFile = async (path: string): Promise<boolean> => {
+  try {
+    if (!(await stat(path)).isFile()) return false;
+    // Windows 沒有執行權限位元，副檔名已決定可否執行
+    if (!IS_WINDOWS) await access(path, constants.X_OK);
+    return true;
+  } catch (_error) {
+    return false;
+  }
+};
+
 /**
  * 在 PATH（含補上的常見路徑）中尋找執行檔
+ * @remarks
+ * - 不使用 `where.exe`：它會先找目前工作目錄，工作目錄裡同名的檔案會被當成工具執行
+ * - 只搜尋絕對路徑的目錄，PATH 中的 `.` 等相對路徑一律略過
+ * - Windows 只接受 `.exe`、`.cmd`、`.bat`，略過 npm 一併安裝、無副檔名的 shell 腳本
  * @param name - 指令名稱，例如 `claude`
  * @returns 第一個找到的完整路徑；找不到時回傳 null
  */
 export const findExecutable = async (name: string): Promise<string | null> => {
-  try {
-    const result = await runCommand(IS_WINDOWS ? 'where.exe' : 'which', [name], { timeoutMs: 5000 });
-    if (result.exitCode !== 0) return null;
-    const pathList = result.stdout.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    // Windows 的 where 可能同時找到無副檔名的 shell 腳本與 .exe / .cmd，優先使用可直接執行的
-    return pathList.find((path) => !IS_WINDOWS || /\.(exe|cmd|bat)$/i.test(path)) ?? null;
-  } catch (_error) {
-    return null;
+  const fileNameList = IS_WINDOWS ? WINDOWS_EXTENSION_LIST.map((extension) => `${name}${extension}`) : [name];
+  for (const directory of getSearchPathList()) {
+    if (!isAbsolute(directory)) continue;
+    for (const fileName of fileNameList) {
+      const candidate = join(directory, fileName);
+      if (await isExecutableFile(candidate)) return candidate;
+    }
   }
+  return null;
 };
