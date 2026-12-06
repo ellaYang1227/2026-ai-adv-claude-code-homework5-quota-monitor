@@ -116,7 +116,7 @@ macOS 若顯示「已損毀，無法打開」，在終端機執行下列指令�
 xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 ```
 
-使用前提：電腦上要有 Claude Code 並已登入（`claude auth login`），否則 Claude 會顯示未安裝或未登入。想要開機就常駐系統匣，可在儀表板「提醒規則」打開「開機時自動啟動」。之後的新版本會自動更新（Windows）或通知（macOS），不必再回來下載，見「功能特色」的自動更新。目前版本顯示在儀表板最底部與系統匣右鍵選單最下方。
+使用前提：電腦上要有 Claude Code 並已登入（`claude auth login`），否則 Claude 會顯示未安裝或未登入。想要開機就常駐系統匣，可在儀表板「提醒規則」打開「開機時自動啟動」。之後的新版本會自動更新（Windows）或通知（macOS），不必再回來下載，見「功能特色」的自動更新。目前版本顯示在儀表板最底部、系統匣面板標題上方，以及系統匣右鍵選單最下方。
 
 ### 移除
 
