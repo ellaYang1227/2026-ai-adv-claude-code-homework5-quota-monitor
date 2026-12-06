@@ -39,11 +39,12 @@ const buildCommandEnv = (): NodeJS.ProcessEnv => {
  */
 export const runCommand = (file: string, argList: string[], options: RunCommandOptions): Promise<CommandResult> =>
   new Promise((resolve, reject) => {
-    // Windows 上 .cmd / .bat 必須透過 shell 啟動；參數皆為固定字串，路徑加上引號避免空白問題
-    const needsShell = IS_WINDOWS && /\.(cmd|bat)$/i.test(file);
-    const child = spawn(needsShell ? `"${file}"` : file, argList, {
+    // Windows 上 .cmd / .bat 必須交給 cmd.exe 執行；參數皆為程式內的固定字串，由 Node 負責加引號
+    const isBatchFile = IS_WINDOWS && /\.(cmd|bat)$/i.test(file);
+    const command = isBatchFile ? (process.env.ComSpec ?? 'cmd.exe') : file;
+    const commandArgList = isBatchFile ? ['/d', '/c', file, ...argList] : argList;
+    const child = spawn(command, commandArgList, {
       env: buildCommandEnv(),
-      shell: needsShell,
       windowsHide: true,
     });
 
