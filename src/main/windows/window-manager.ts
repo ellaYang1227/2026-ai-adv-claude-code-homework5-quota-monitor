@@ -218,8 +218,11 @@ export const createWindowManager = (options: WindowManagerOptions): WindowManage
     resizeTray: (height) => {
       if (trayWindow === null || trayWindow.isDestroyed() || !Number.isFinite(height)) return;
       const clampedHeight = Math.min(Math.max(Math.round(height), TRAY_MIN_HEIGHT), TRAY_MAX_HEIGHT);
-      if (trayWindow.getSize()[1] === clampedHeight) return;
-      trayWindow.setSize(TRAY_WIDTH, clampedHeight, false);
+      if (trayWindow.getContentSize()[1] === clampedHeight) return;
+      // Windows 會忽略不可調整大小視窗的 setSize，先暫時開放調整再改回
+      trayWindow.setResizable(true);
+      trayWindow.setContentSize(TRAY_WIDTH, clampedHeight, false);
+      trayWindow.setResizable(false);
       positionTrayWindow(trayWindow, lastTrayBounds);
     },
 
