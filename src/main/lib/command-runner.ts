@@ -17,9 +17,16 @@ const MAX_OUTPUT_LENGTH = 1024 * 1024;
 
 /**
  * 從 Finder / 開始選單啟動的 GUI 程式，PATH 常常不含使用者自己裝的 CLI 路徑，這裡補上常見位置
+ * 程式執行中才安裝的 CLI 也不會出現在既有的 PATH，同樣靠這份清單找到
+ * - `~/.local/bin`：Claude Code、Antigravity CLI（macOS／Linux）的預設位置
+ * - `%LOCALAPPDATA%\agy\bin`：Antigravity CLI 在 Windows 的預設位置（見官方 install.ps1）
  */
 const EXTRA_PATH_LIST = IS_WINDOWS
-  ? [join(homedir(), '.local', 'bin'), join(homedir(), 'AppData', 'Roaming', 'npm')]
+  ? [
+      join(homedir(), '.local', 'bin'),
+      join(homedir(), 'AppData', 'Roaming', 'npm'),
+      join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), 'agy', 'bin'),
+    ]
   : [join(homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.npm-global', 'bin')];
 
 const buildCommandEnv = (): NodeJS.ProcessEnv => {
