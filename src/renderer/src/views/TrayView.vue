@@ -5,6 +5,7 @@ import { ProviderStatus } from '@shared/types/models/quota.model';
 import { ThemeMode } from '@shared/types/models/settings.model';
 import BaseSyncIcon from '@/components/base/BaseSyncIcon.vue';
 import TrayProviderRow from '@/components/tray/TrayProviderRow.vue';
+import { useAppVersion } from '@/composables/useAppVersion';
 import { useNow } from '@/composables/useNow';
 import { useQuotaStore } from '@/stores/quotaStore';
 import { formatResetClock } from '@/utils/format-time';
@@ -16,6 +17,7 @@ const THEME_NAME: Record<ThemeMode, string> = { system: '系統', light: '亮色
 
 const quotaStore = useQuotaStore();
 const now = useNow(15_000);
+const version = useAppVersion();
 const rootRef = ref<HTMLElement | null>(null);
 let resizeObserver: ResizeObserver | null = null;
 
@@ -58,7 +60,7 @@ onUnmounted(() => resizeObserver?.disconnect());
   <div ref="rootRef" class="tray-view">
     <div class="tray-view__head">
       <div class="tray-view__titles">
-        <span class="tray-view__eyebrow">QUOTA // MONITOR</span>
+        <span class="tray-view__eyebrow">QUOTA // MONITOR<template v-if="version !== null"> · v{{ version }}</template></span>
         <h1 class="tray-view__title">AI 額度</h1>
       </div>
       <div class="tray-view__tools">

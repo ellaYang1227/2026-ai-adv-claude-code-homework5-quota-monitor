@@ -1,14 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
 import { RELEASE_PAGE_URL } from '@shared/constants/APP_LINKS';
+import { useAppVersion } from '@/composables/useAppVersion';
 
-const version = ref<string | null>(null);
+const version = useAppVersion();
 
 const handleOpenReleases = () => window.quotaApi.openExternal(RELEASE_PAGE_URL);
-
-onMounted(async () => {
-  version.value = await window.quotaApi.getAppVersion();
-});
 </script>
 
 <template>
