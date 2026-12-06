@@ -47,7 +47,12 @@
 | 儀表板：未登入與未安裝 | <img src="./docs/images/dashboard-states-dark.png" alt="儀表板：Codex 未登入、Antigravity 未安裝（暗色）" width="420" /> | <img src="./docs/images/dashboard-states-light.png" alt="儀表板：Codex 未登入、Antigravity 未安裝（亮色）" width="420" /> |
 | 系統匣面板：未登入與未安裝 | <img src="./docs/images/tray-states-dark.png" alt="系統匣面板：Codex 未登入、Antigravity 未安裝（暗色）" width="260" /> | <img src="./docs/images/tray-states-light.png" alt="系統匣面板：Codex 未登入、Antigravity 未安裝（亮色）" width="260" /> |
 
+| 儀表板：用量警示（示意數據） | <img src="./docs/images/dashboard-alert-dark.png" alt="儀表板：Claude 5 小時 92% 顯示紅色、每週 78% 顯示橘色（暗色）" width="420" /> | <img src="./docs/images/dashboard-alert-light.png" alt="儀表板：Claude 5 小時 92% 顯示紅色、每週 78% 顯示橘色（亮色）" width="420" /> |
+| 系統匣面板：用量警示（示意數據） | <img src="./docs/images/tray-alert-dark.png" alt="系統匣面板：Claude 5 小時 92% 顯示紅色、每週 78% 顯示橘色（暗色）" width="260" /> | <img src="./docs/images/tray-alert-light.png" alt="系統匣面板：Claude 5 小時 92% 顯示紅色、每週 78% 顯示橘色（亮色）" width="260" /> |
+
 未登入的工具會直接顯示登入指令；未安裝的工具改用虛線卡片，不提醒、也不計入「最需注意」。
+
+用量條與百分比依用量變色：75% 以上為橘色（警告）、90% 以上為紅色（危險），其餘為主色；這個門檻固定，不受「用量達到時提醒」設定影響。「用量警示」兩列截圖的用量數字為示意（截圖時暫時替換畫面上的數值），其餘為實際讀取結果。
 
 ### 運作概念
 
