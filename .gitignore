@@ -7,3 +7,13 @@ Thumbs.db
 *.log
 .env
 .env.*
+
+# 機密與本機設定（預防性排除）
+.npmrc
+*.pem
+*.p12
+*.pfx
+.claude/settings.local.json
+
+# 測試覆蓋率報告
+coverage/
