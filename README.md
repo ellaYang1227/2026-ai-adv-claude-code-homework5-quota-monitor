@@ -44,6 +44,10 @@
 |------|------|------|
 | 儀表板 | <img src="./docs/images/dashboard-dark.png" alt="儀表板（暗色）" width="420" /> | <img src="./docs/images/dashboard-light.png" alt="儀表板（亮色）" width="420" /> |
 | 系統匣面板 | <img src="./docs/images/tray-dark.png" alt="系統匣面板（暗色）" width="260" /> | <img src="./docs/images/tray-light.png" alt="系統匣面板（亮色）" width="260" /> |
+| 儀表板：未登入與未安裝 | <img src="./docs/images/dashboard-states-dark.png" alt="儀表板：Codex 未登入、Antigravity 未安裝（暗色）" width="420" /> | <img src="./docs/images/dashboard-states-light.png" alt="儀表板：Codex 未登入、Antigravity 未安裝（亮色）" width="420" /> |
+| 系統匣面板：未登入與未安裝 | <img src="./docs/images/tray-states-dark.png" alt="系統匣面板：Codex 未登入、Antigravity 未安裝（暗色）" width="260" /> | <img src="./docs/images/tray-states-light.png" alt="系統匣面板：Codex 未登入、Antigravity 未安裝（亮色）" width="260" /> |
+
+未登入的工具會直接顯示登入指令；未安裝的工具改用虛線卡片，不提醒、也不計入「最需注意」。
 
 ### 運作概念
 
@@ -272,13 +276,15 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 
 每次同步，每個工具會得到一個狀態，畫面依狀態決定顯示方式：
 
-| 狀態 | 條件 | 畫面 |
-|------|------|------|
-| `live` | 讀到用量 | 用量條與重置倒數 |
-| `offline` | 已安裝但讀不到用量 | 警告提示 + 官方規則（用量顯示「—」） |
-| `signedOut` | 已安裝、未登入 | 登入指令 + 重新偵測 |
-| `notFound` | 未安裝 | 虛線卡片，不提醒、不計入「最需注意」 |
-| `paused` | 使用者關閉監控 | 不顯示卡片，只在「監控的工具」列出 |
+| 狀態 | 畫面標籤 | 條件 | 畫面 |
+|------|------|------|------|
+| `live` | LIVE | 讀到用量 | 用量條與重置倒數 |
+| `offline` | OFFLINE | 已安裝但讀不到用量 | 警告提示 + 官方規則（用量顯示「—」） |
+| `signedOut` | SIGNED OUT | 已安裝、未登入 | 登入指令 + 重新偵測 |
+| `notFound` | NOT FOUND | 未安裝 | 虛線卡片，不提醒、不計入「最需注意」 |
+| `paused` | PAUSED | 使用者關閉監控 | 不顯示卡片，只在「監控的工具」列出；全部關閉時系統匣顯示「所有工具都已關閉監控」 |
+
+儀表板與系統匣使用同一組標籤。頂部「來源連線」與「上次偵測」的時間：一分鐘內顯示「剛剛」、一小時內顯示「N 分鐘前」，更久以前顯示時刻（非今天會加上日期）。
 
 ### 同步與提醒
 
