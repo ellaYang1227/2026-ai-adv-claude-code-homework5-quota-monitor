@@ -2,7 +2,7 @@
   "name": "2026-ai-adv-claude-code-homework5-quota-monitor",
   "version": "0.1.0",
   "private": true,
-  "description": "監控 Claude、Codex、Google Antigravity 額度的 Windows 系統匣工具",
+  "description": "監控 Claude、Codex、Google Antigravity 額度的系統匣工具（Windows／macOS）",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
