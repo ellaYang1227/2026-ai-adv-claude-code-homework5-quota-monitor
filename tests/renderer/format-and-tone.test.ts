@@ -33,6 +33,7 @@ describe('formatSyncedAgo', () => {
     expect(formatSyncedAgo(at(2026, 11, 6, 14, 5), now)).toBe('1 分鐘前');
     expect(formatSyncedAgo(new Date(now.getTime() - 10_000).toISOString(), now)).toBe('剛剛');
     expect(formatSyncedAgo(at(2026, 11, 6, 9, 30), now)).toBe('09:30');
+    expect(formatSyncedAgo(at(2026, 11, 5, 21, 10), now)).toBe('12/5 21:10');
   });
 });
 

@@ -47,13 +47,12 @@ export const formatResetClock = (resetsAt: string | null, now: Date): string => 
  * 上次同步距今多久
  * @param syncedAt - 上次同步時間（ISO）；尚未同步時為 null
  * @param now - 目前時間
- * @returns 例如「剛剛」「3 分鐘前」；超過一小時顯示時鐘
+ * @returns 一分鐘內「剛剛」、一小時內「3 分鐘前」；更久以前同 {@link formatResetClock}：今天「09:30」，其他日子「12/5 21:10」
  */
 export const formatSyncedAgo = (syncedAt: string | null, now: Date): string => {
   if (syncedAt === null) return '尚未同步';
-  const date = new Date(syncedAt);
-  const elapsedMs = now.getTime() - date.getTime();
+  const elapsedMs = now.getTime() - Date.parse(syncedAt);
   if (elapsedMs < MINUTE_MS) return '剛剛';
   if (elapsedMs < HOUR_MS) return `${Math.floor(elapsedMs / MINUTE_MS)} 分鐘前`;
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return formatResetClock(syncedAt, now);
 };

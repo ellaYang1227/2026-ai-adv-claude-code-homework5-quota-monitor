@@ -8,7 +8,7 @@ import TrayProviderRow from '@/components/tray/TrayProviderRow.vue';
 import { useAppVersion } from '@/composables/useAppVersion';
 import { useNow } from '@/composables/useNow';
 import { useQuotaStore } from '@/stores/quotaStore';
-import { formatResetClock } from '@/utils/format-time';
+import { formatSyncedAgo } from '@/utils/format-time';
 import { formatPercent, getUsageTone } from '@/utils/usage-tone';
 import { getShortWindowLabel } from '@/utils/window-label';
 
@@ -23,7 +23,7 @@ let resizeObserver: ResizeObserver | null = null;
 
 const isSyncing = computed(() => quotaStore.snapshot.isSyncing);
 const liveCount = computed(() => quotaStore.visibleProviderList.filter((provider) => provider.status === ProviderStatus.Live).length);
-const syncedClock = computed(() => (quotaStore.snapshot.syncedAt ? formatResetClock(quotaStore.snapshot.syncedAt, now.value) : '尚未同步'));
+const syncedAtText = computed(() => formatSyncedAgo(quotaStore.snapshot.syncedAt, now.value));
 const themeLabel = computed(() => `外觀：${THEME_NAME[quotaStore.settings.themeMode]}（點擊切換）`);
 
 const attention = computed(() => {
@@ -83,7 +83,7 @@ onUnmounted(() => resizeObserver?.disconnect());
 
     <div class="tray-view__status" aria-live="polite">
       <span class="tray-view__dot" :class="{ 'tray-view__dot--live': liveCount > 0 }" />
-      {{ liveCount }}/{{ quotaStore.visibleProviderList.length }} 來源連線 · {{ isSyncing ? '同步中…' : syncedClock }}
+      {{ liveCount }}/{{ quotaStore.visibleProviderList.length }} 來源連線 · {{ isSyncing ? '同步中…' : syncedAtText }}
     </div>
 
     <div class="tray-view__list">
