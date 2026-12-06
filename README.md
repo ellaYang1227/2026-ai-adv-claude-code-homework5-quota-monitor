@@ -117,6 +117,15 @@ xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 
 使用前提：電腦上要有 Claude Code 並已登入（`claude auth login`），否則 Claude 會顯示未安裝或未登入。想要開機就常駐系統匣，可在儀表板「提醒規則」打開「開機時自動啟動」。
 
+### 移除
+
+先在系統匣圖示按右鍵 →「結束程式」，再依系統移除。移除不會影響 Claude Code、Codex 本身的登入資料與設定。
+
+| 系統 | 移除方式 | 會留下的資料 |
+|------|----------|--------------|
+| Windows | 「設定 › 應用程式 › 已安裝的應用程式」找到「AI Quota Monitor」→ ⋯ →「解除安裝」。開機自動啟動的登錄值會一併移除 | 設定與快取 `%APPDATA%\AI Quota Monitor\`，重新安裝時沿用；要完全清除請手動刪除此資料夾 |
+| macOS | 先在儀表板關閉「開機時自動啟動」（或到「系統設定 › 一般 › 登入項目」移除），再把「應用程式」中的「AI Quota Monitor」拖到垃圾桶 | 設定與快取 `~/Library/Application Support/AI Quota Monitor/`，要完全清除請手動刪除 |
+
 ## 資料與權限
 
 這個工具只在本機執行，**不會送出任何資料**，也沒有使用統計或錯誤回報。
@@ -127,7 +136,7 @@ xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 | Claude Code 設定 | `claude -p` 會以你自己的 Claude Code 設定執行；如果你設定了 SessionStart 等 hooks，可能會在每次同步時被觸發 |
 | 讀取的檔案 | 讀取自己的 `settings.json`。不讀任何登入憑證、token 或對話紀錄，登入資料由各家 CLI 自己讀取；`claude auth status` 的輸出只取登入狀態與方案名稱，不保存其他欄位。只檢查 Antigravity 是否安裝（Windows `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`；macOS `/Applications` 或 `~/Applications` 下的 `Antigravity.app`），不讀內容 |
 | 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
-| 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
+| 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除，Windows 解除安裝時也會清除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
 | 系統通知 | 用量門檻、重置提醒，以及第一次縮到系統匣時的提示，只在本機顯示 |
 | 連到的網址 | 本程式本身不發出網路請求：畫面的 CSP 只允許本機資源（含開發用的 `ws://localhost`），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google |
 | 送出的資料 | 無 |
@@ -183,7 +192,7 @@ npm run dev
 ├── .github/workflows/       # GitHub Actions（見「CI / CD 與部署」）
 ├── .types/                  # 全域型別宣告（window.quotaApi）
 ├── docs/images/             # README 使用的截圖
-├── resources/               # 系統匣與應用程式圖示（由 npm run icons 產生，請勿手改）
+├── resources/               # 圖示（由 npm run icons 產生，請勿手改）與 Windows 安裝程式的自訂腳本 installer.nsh
 ├── scripts/                 # 開發用腳本，不會打包進程式
 ├── src/
 │   ├── main/                # Electron 主程序：偵測工具、排程同步、通知、視窗與系統匣
