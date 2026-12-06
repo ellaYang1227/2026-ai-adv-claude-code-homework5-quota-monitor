@@ -101,7 +101,7 @@ flowchart LR
 
 ### 一般使用者安裝
 
-到 [Releases](https://github.com/ellaYang1227/2026-ai-adv-claude-code-homework5-quota-monitor/releases/latest) 下載對應系統的安裝檔。安裝檔沒有付費的程式碼簽章，第一次開啟時系統會跳出警告，照下表處理一次即可。
+到 [Releases](https://github.com/ellaYang1227/2026-ai-adv-claude-code-homework5-quota-monitor/releases/latest) 下載對應系統的安裝檔。安裝檔沒有付費的程式碼簽章，第一次開啟時系統會跳出警告，照下表處理一次即可。Release 另附 `SHA256SUMS.txt`，可用來核對下載的檔案是否完整、未被竄改（Windows：`certutil -hashfile <檔名> SHA256`；macOS：`shasum -a 256 <檔名>`）。
 
 | 系統 | 下載檔案 | 安裝與第一次開啟 |
 |------|----------|------------------|
@@ -138,7 +138,7 @@ xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 | 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
 | 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除，Windows 解除安裝時也會清除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
 | 系統通知 | 用量門檻、重置提醒，以及第一次縮到系統匣時的提示，只在本機顯示 |
-| 連到的網址 | 本程式本身不發出網路請求：畫面的 CSP 只允許本機資源（含開發用的 `ws://localhost`），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google |
+| 連到的網址 | 本程式本身不發出網路請求：畫面的 CSP 只允許本機資源（開發模式另允許熱更新用的 `ws://localhost`，安裝版沒有），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google |
 | 送出的資料 | 無 |
 | 需要的權限 | 不需要系統管理員權限；Windows 預設安裝在使用者資料夾 |
 
@@ -247,7 +247,7 @@ npm run build
 |------|----------|------|--------|
 | build（Windows） | `windows-latest` | 型別檢查 → 單元測試 → `dist:win` | 不會發布 |
 | build（macOS） | `macos-latest` | 型別檢查 → 單元測試 → `dist:mac` | 不會發布 |
-| release | `ubuntu-latest` | 兩個平台都成功後，建立 GitHub Release 並上傳安裝檔，發布說明由 commit 自動產生 | — |
+| release | `ubuntu-latest` | 兩個平台都成功後，產生 `SHA256SUMS.txt`，建立 GitHub Release 並上傳安裝檔，發布說明由 commit 自動產生 | — |
 
 發布新版本（先把 `package.json` 的 `version` 改成同一個版本號並推上去）：
 
@@ -258,11 +258,13 @@ git push origin v0.1.0
 
 一般推送到 `main` 不會觸發任何流程，也沒有人工審核關卡；tag 推上去就會公開發布。
 
+workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 repo；所有 Actions 鎖定 commit SHA；tag 名稱經環境變數傳入，不直接嵌進 shell 指令。
+
 ## 核心機制
 
 ### 主程序與畫面的分工
 
-畫面不能直接執行指令或讀檔，所有動作都經由 preload 的 `window.quotaApi`（定義在 `src/shared/types/api/ipc.types.ts`）交給主程序。主程序對畫面送來的資料一律重新驗證：設定經 `sanitizeSettings` 過濾，外部連結只開啟 `EXTERNAL_LINK_HOST_LIST` 內的 https 網址。
+畫面不能直接執行指令或讀檔，所有動作都經由 preload 的 `window.quotaApi`（定義在 `src/shared/types/api/ipc.types.ts`）交給主程序。主程序先確認 IPC 來自程式自己的頁面（安裝版只認打包內的 `index.html`），視窗也只能導覽到這個頁面；畫面送來的資料一律重新驗證：設定經 `sanitizeSettings` 過濾，外部連結只開啟 `EXTERNAL_LINK_HOST_LIST` 內的 https 網址。安裝版另以 Electron Fuses 關閉 `ELECTRON_RUN_AS_NODE`、`NODE_OPTIONS` 與除錯參數，並啟用 asar 完整性檢查（見 `electron-builder.yml`）。
 
 ### 工具狀態
 
