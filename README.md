@@ -30,7 +30,7 @@
 | 自動更新 | 每 6 小時到 GitHub Releases 檢查新版本。Windows 在背景下載、結束程式時自動安裝；macOS 因沒有付費簽章，改為通知並開啟下載頁。可在「設定」關閉 | 自己留意新版本、重新下載安裝 |
 | 狀態引導 | 未登入時直接顯示要執行的登入指令；未安裝的工具不提醒，也可以關閉不用的工具 | 讀不到用量時不知道原因 |
 
-> Claude 與 Antigravity（需安裝 Antigravity CLI `agy`）可讀取實際用量；Codex 目前只偵測安裝與登入狀態、顯示官方規則，詳見「[已知限制](#已知限制)」。
+> 三個工具都能讀取實際用量（Antigravity 需安裝 Antigravity CLI `agy`）；各方案實測範圍與限制見「[已知限制](#已知限制)」。
 
 ## 作品截圖
 
@@ -52,7 +52,7 @@ flowchart LR
   subgraph CLI["本機 CLI（各工具自己的指令）"]
     A["claude auth status<br/>登入狀態與方案"]
     B["claude -p /usage<br/>5 小時與每週用量"]
-    C["codex login status<br/>登入狀態"]
+    C["codex login status<br/>codex app-server<br/>登入狀態、方案與用量"]
     D["agy usage --json<br/>登入狀態與各模型群組用量（Antigravity CLI）"]
   end
 
@@ -133,13 +133,13 @@ xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 
 | 項目 | 內容 |
 |------|------|
-| 執行的指令 | 找執行檔：Windows `where.exe`、macOS `which`，查找 `claude`、`codex`、`antigravity`、`agy`。Claude：`claude auth status`、`claude -p --no-session-persistence "/usage"`（舊版 CLI 不支援此參數時改用 `claude -p "/usage"`）；Codex：`codex login status`；Antigravity：`agy usage --json`（只查詢帳號額度，不開啟 AI 對話）。參數都是程式內固定的字串，不接受外部輸入；Windows 的 `.cmd` 經由 `cmd.exe` 執行。執行時會在「子程序」的 PATH 後面補上常見安裝路徑（`~/.local/bin`、npm 全域路徑、Homebrew 路徑，以及 Windows 的 `%LOCALAPPDATA%\agy\bin`），不修改系統環境變數 |
+| 執行的指令 | 找執行檔：Windows `where.exe`、macOS `which`，查找 `claude`、`codex`、`antigravity`、`agy`。Claude：`claude auth status`、`claude -p --no-session-persistence "/usage"`（舊版 CLI 不支援此參數時改用 `claude -p "/usage"`）；Codex：`codex login status`，以及啟動 `codex app-server`（Codex 桌面版與 IDE 外掛使用的服務）後只呼叫唯讀的 `account/rateLimits/read`，讀完即關閉；Antigravity：`agy usage --json`（只查詢帳號額度，不開啟 AI 對話）。參數都是程式內固定的字串，不接受外部輸入；Windows 的 `.cmd` 經由 `cmd.exe` 執行。執行時會在「子程序」的 PATH 後面補上常見安裝路徑（`~/.local/bin`、npm 全域路徑、Homebrew 路徑，以及 Windows 的 `%LOCALAPPDATA%\agy\bin`），不修改系統環境變數 |
 | Claude Code 設定 | `claude -p` 會以你自己的 Claude Code 設定執行；如果你設定了 SessionStart 等 hooks，可能會在每次同步時被觸發 |
 | 讀取的檔案 | 讀取自己的 `settings.json`。不讀任何登入憑證、token 或對話紀錄，登入資料由各家 CLI 自己讀取；`claude auth status` 的輸出只取登入狀態與方案名稱，`agy usage --json` 的輸出只取各額度的剩餘比例與重置時間，不保存其他欄位。只檢查 Antigravity 是否安裝：PATH 上的 `antigravity` 或 `agy`，或 IDE 安裝路徑（Windows `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`；macOS `/Applications` 或 `~/Applications` 下的 `Antigravity.app`），不讀內容 |
 | 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。Windows 自動更新下載的安裝檔暫存在 `%LOCALAPPDATA%6-ai-adv-claude-code-homework5-quota-monitor-updater`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
 | 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除，Windows 解除安裝時也會清除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
 | 系統通知 | 用量門檻、重置提醒，以及第一次縮到系統匣時的提示，只在本機顯示 |
-| 連到的網址 | 自動檢查更新（預設開啟，可在「設定」關閉）：啟動 30 秒後與每 6 小時，以 HTTPS 讀取本專案 GitHub Releases 的版本資訊（`github.com`），Windows 有新版時再下載安裝檔；GitHub 會看到一般的下載請求（IP 位址等）。除此之外程式不發出網路請求：畫面的 CSP 只允許本機資源（開發模式另允許熱更新用的 `ws://localhost`，安裝版沒有），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google；點儀表板底部「版本紀錄」時開啟本專案的 GitHub Releases 頁 |
+| 連到的網址 | 自動檢查更新（預設開啟，可在「設定」關閉）：啟動 30 秒後與每 6 小時，以 HTTPS 讀取本專案 GitHub Releases 的版本資訊（`github.com`），Windows 有新版時再下載安裝檔；GitHub 會看到一般的下載請求（IP 位址等）。除此之外程式不發出網路請求：畫面的 CSP 只允許本機資源（開發模式另允許熱更新用的 `ws://localhost`，安裝版沒有），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 與 `codex app-server` 讀取額度時以你既有的登入連到 OpenAI，這是 Codex CLI 本身的行為。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google；點儀表板底部「版本紀錄」時開啟本專案的 GitHub Releases 頁 |
 | 送出的資料 | 無：檢查更新只下載，不上傳任何內容 |
 | 更新的安全性 | 新版安裝檔必須符合同一個 Release 的 `latest.yml` 所記錄的 SHA-512 才會安裝；因沒有程式碼簽章，安全性取決於 GitHub 儲存庫與 Release 未被竄改 |
 | 需要的權限 | 不需要系統管理員權限；Windows 預設安裝在使用者資料夾 |
@@ -292,7 +292,7 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 
 | 項目 | 現況 |
 |------|------|
-| Codex 用量 | 只偵測安裝與 `codex login status`；已登入時顯示「無法自動讀取」與官方規則，`/status` 能否非互動讀取尚未驗證 |
+| Codex 用量 | 透過 `codex app-server` 的 `account/rateLimits/read` 讀取（codex-cli 0.174.0 實測，不送出對話、不耗用額度、不留下對話紀錄）。這個服務官方標示為實驗性，Codex 改版後可能失效，屆時退回顯示官方規則。只用 Free 方案驗證過（一個 30 天期間）；Plus／Pro 的 5 小時與每週額度依協定定義推測 |
 | Antigravity 用量 | 以 `agy usage --json` 讀取各模型群組的剩餘比例與重置時間（agy 1.5.25 實測，查詢不耗用額度）。只用 Free 方案驗證過（只有 Gemini 每週額度）；AI Pro／Ultra 的 5 小時與 Claude／GPT 額度依 JSON 結構推測，名稱不符時會沿用 agy 回傳的群組名稱。方案名稱 agy 沒有回報，顯示「方案未知」。只裝 IDE、沒有 `agy` 時只能偵測是否安裝 |
 | 程式碼簽章 | 沒有購買憑證：Windows 未簽章、macOS 只有 ad-hoc 簽章且未經 Apple 公證，第一次開啟會被系統警告（處理方式見「[安裝](#使用方式)」） |
 | 自動更新（macOS） | 沒有 Apple Developer ID 簽章，系統不允許自動安裝，只能通知後手動下載 |
@@ -342,6 +342,7 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 | Git Bash 把 `/usage` 轉成檔案路徑 | 可行性測試時指令失敗 | 程式改用 spawn 直接執行 CLI、不經 Git Bash，避開路徑轉換；只有 Windows 的 `.cmd` 交給 `cmd.exe` |
 | 時間解析錯誤 | AI 撰寫的單元測試失敗 | 測試抓到不存在的「13pm」被當成下午 1 點，修正為只接受 1–12 點 |
 | 每次同步都留下 Claude 對話紀錄 | 撰寫本節「資料與權限」時實際查證 | 發現每次 `claude -p` 都會在 `~/.claude/projects` 新增紀錄（每 5 分鐘一筆），改加 `--no-session-persistence` 並驗證不再產生 |
+| Codex 沒有可非互動讀取用量的指令 | 實作 Codex 時查 `codex --help` | 從 `codex app-server generate-json-schema` 匯出的協定定義找到唯讀的 `account/rateLimits/read`，實測確認不耗用額度、不留對話紀錄，且關閉 stdin 後服務會自行結束；協定中會改變帳號狀態的方法一律不呼叫 |
 | Windows 執行 `.cmd` 出現 DEP0190 安全性警告 | 實際啟動 App 時的主控台輸出 | 改由 `cmd.exe` 執行，參數交給 Node 處理引號 |
 | 框架選擇 | AI 檢查開發環境 | 開發機沒有 Rust，無法使用 Tauri，改用 Electron；同一份程式即可支援 Windows 與 macOS |
 | 沒有 Mac 也要產生 macOS 安裝檔 | 規劃打包時 | 用 GitHub Actions 在 macOS 機器上建置，不購買憑證，改用 ad-hoc 簽章並在 README 說明首次開啟方式 |
