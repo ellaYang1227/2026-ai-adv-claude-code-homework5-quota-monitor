@@ -18,9 +18,14 @@ export const useQuotaStore = defineStore('quota', () => {
   const errorMessage = ref<string | null>(null);
   let unsubscribeList: Unsubscribe[] = [];
 
-  /** 使用者開啟監控的工具（關閉的不顯示卡片） */
+  /**
+   * 使用者開啟監控的工具（關閉的不顯示卡片）
+   * 以設定的不監控清單為準：未安裝的工具關閉監控後狀態仍是 NotFound，且按下開關時不必等同步完成
+   */
   const visibleProviderList = computed(() =>
-    snapshot.value.providerList.filter((provider) => provider.status !== ProviderStatus.Paused),
+    snapshot.value.providerList.filter((provider) =>
+      provider.status !== ProviderStatus.Paused && !settings.value.pausedProviderIdList.includes(provider.id),
+    ),
   );
 
   const liveWindowItemList = computed<QuotaWindowItem[]>(() =>
