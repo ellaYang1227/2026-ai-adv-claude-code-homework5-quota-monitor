@@ -133,7 +133,8 @@ const handleOpenAlertSettings = () => {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(21.25rem, 1fr));
     gap: 1rem;
-    align-items: start;
+    // 同一列卡片等高，「計算方式」對齊在底部
+    align-items: stretch;
   }
 
   &__detecting {
