@@ -1,0 +1,39 @@
+# 安裝檔打包設定（npm run dist:win / dist:mac）
+appId: com.hexschool.quota-monitor
+productName: AI Quota Monitor
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - out/**
+  - package.json
+# 圖示放在 asar 外，系統通知與系統匣才能以實體路徑讀取
+extraResources:
+  - from: resources
+    to: resources
+    filter:
+      - "*.png"
+
+win:
+  target: nsis
+  icon: resources/app-icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: AI 額度監控
+  artifactName: ai-quota-monitor-${version}-windows-setup.${ext}
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  icon: resources/app-icon.png
+  category: public.app-category.productivity
+  # 不使用付費憑證：ad-hoc 簽章，Apple Silicon 才能執行；首次開啟需手動允許（見 README）
+  identity: "-"
+dmg:
+  artifactName: ai-quota-monitor-${version}-mac-${arch}.${ext}
+
+# 發布由 GitHub Actions 的 release job 統一上傳
+publish: null
