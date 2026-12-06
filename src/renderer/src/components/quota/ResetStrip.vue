@@ -69,9 +69,11 @@ const getNameSegmentList = (item: QuotaWindowItem) => [PROVIDER_META[item.provid
     box-shadow: 1px 0 0 var(--custom-color-line), 0 1px 0 var(--custom-color-line);
   }
 
+  // 中文會改用備用字型、行高不同，以文字基線對齊，避免「距離重置」比代碼低
   &__head {
     display: flex;
     gap: 0.375rem;
+    align-items: baseline;
     min-width: 0;
     font-family: $custom-font-family-mono;
     font-size: var(--custom-font-size-xs);
