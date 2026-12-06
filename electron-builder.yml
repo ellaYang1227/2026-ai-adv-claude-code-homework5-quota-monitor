@@ -23,6 +23,8 @@ nsis:
   allowToChangeInstallationDirectory: true
   shortcutName: AI 額度監控
   artifactName: ai-quota-monitor-${version}-windows-setup.${ext}
+  # 解除安裝時清除開機啟動登錄值
+  include: resources/installer.nsh
 
 mac:
   target:
