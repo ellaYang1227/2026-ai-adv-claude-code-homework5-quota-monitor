@@ -17,12 +17,10 @@
 
 > 🎨 設計稿：[Claude Design 畫布](https://claude.ai/artifact/8df4HLBQUkQ9TsndfZKKqH)（需登入）
 
-![儀表板（暗色）](./docs/images/dashboard-dark.png)
-
-<p>
-  <img src="./docs/images/tray-dark.png" alt="系統匣面板" width="300" />
-  <img src="./docs/images/dashboard-light.png" alt="儀表板（亮色）" width="520" />
-</p>
+| 畫面 | 暗色 | 亮色 |
+|------|------|------|
+| 儀表板 | <img src="./docs/images/dashboard-dark.png" alt="儀表板（暗色）" width="420" /> | <img src="./docs/images/dashboard-light.png" alt="儀表板（亮色）" width="420" /> |
+| 系統匣面板 | <img src="./docs/images/tray-dark.png" alt="系統匣面板（暗色）" width="260" /> | <img src="./docs/images/tray-light.png" alt="系統匣面板（亮色）" width="260" /> |
 
 ---
 
