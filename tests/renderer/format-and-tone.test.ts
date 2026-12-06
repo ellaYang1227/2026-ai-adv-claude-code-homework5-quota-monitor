@@ -61,4 +61,10 @@ describe('getShortWindowLabel', () => {
     expect(getShortWindowLabel('claude', 'weekly-all', '每週總用量')).toBe('每週');
     expect(getShortWindowLabel('claude', 'weekly-fable', '每週 Fable 用量')).toBe('每週 Fable 用量');
   });
+
+  it('Antigravity 依模型群組縮短，不認得的群組維持原名', () => {
+    expect(getShortWindowLabel('antigravity', 'weekly-gemini', 'Gemini 模型 · 每週上限')).toBe('Gemini 每週');
+    expect(getShortWindowLabel('antigravity', 'five-hour-partner', 'Claude / GPT 模型 · 5 小時')).toBe('Claude/GPT 5 小時');
+    expect(getShortWindowLabel('antigravity', 'weekly-other-models', 'Other Models · 每週上限')).toBe('Other Models · 每週上限');
+  });
 });

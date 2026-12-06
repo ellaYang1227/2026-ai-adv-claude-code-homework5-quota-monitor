@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ProviderId, ProviderStatus } from '@shared/types/models/quota.model';
 import { findExecutable, runCommand } from '../lib/command-runner';
-import { AgyUsageState, classifyAgyUsage, toAgyErrorMessage } from '../utils/parse-antigravity-output';
+import { AgyUsageState, classifyAgyUsage, parseAgyUsage, toAgyErrorMessage } from '../utils/parse-antigravity-output';
 import { createSnapshot, toErrorMessage } from './create-snapshot';
 import type { QuotaProvider } from './provider.types';
 
@@ -35,10 +35,10 @@ const detectIdeInstalled = async (): Promise<boolean> => {
 };
 
 /**
- * Antigravity：以 Antigravity CLI 的 `agy usage --json` 判斷登入狀態
+ * Antigravity：以 Antigravity CLI 的 `agy usage --json` 判斷登入狀態並讀取用量
  * @remarks
- * - `agy usage` 只查詢帳號額度，不會開啟 AI 對話
- * - 已登入時的輸出格式尚未取得，因此已登入也先顯示官方規則
+ * - `agy usage` 只查詢帳號額度，不會開啟 AI 對話（實測 total_tokens 為 0）
+ * - 額度依帳號方案而定：Free 只有每週額度，AI Pro / Ultra 另有 5 小時額度
  * - 只裝 IDE、沒有 agy 時無法判斷登入狀態，只顯示官方規則
  */
 export const antigravityProvider: QuotaProvider = {
@@ -61,13 +61,22 @@ export const antigravityProvider: QuotaProvider = {
       const result = await runCommand(executable, ['usage', '--json'], { timeoutMs: USAGE_TIMEOUT_MS });
       const state = classifyAgyUsage(result);
       if (state === AgyUsageState.SignedOut) return createSnapshot(ProviderId.Antigravity, ProviderStatus.SignedOut, { source: CLI_SOURCE });
+      if (state === AgyUsageState.Failed) {
+        return createSnapshot(ProviderId.Antigravity, ProviderStatus.Offline, {
+          source: CLI_SOURCE,
+          errorMessage: `無法讀取 Antigravity 用量：${toAgyErrorMessage(result) ?? `agy 結束代碼 ${result.exitCode}`}`,
+        });
+      }
 
-      return createSnapshot(ProviderId.Antigravity, ProviderStatus.Offline, {
-        source: CLI_SOURCE,
-        errorMessage: state === AgyUsageState.SignedIn
-          ? '已登入。尚未支援解析 Antigravity 用量，目前只顯示官方額度規則；可在終端機執行 agy usage 查看。'
-          : `無法讀取 Antigravity 用量：${toAgyErrorMessage(result) ?? `agy 結束代碼 ${result.exitCode}`}`,
-      });
+      const windowList = parseAgyUsage(result.stdout);
+      if (windowList.length === 0) {
+        return createSnapshot(ProviderId.Antigravity, ProviderStatus.Offline, {
+          source: CLI_SOURCE,
+          errorMessage: '已登入，但無法解析 agy usage 的輸出，Antigravity CLI 可能改了格式；目前只顯示官方額度規則。',
+        });
+      }
+
+      return createSnapshot(ProviderId.Antigravity, ProviderStatus.Live, { source: CLI_SOURCE, windowList });
     } catch (error) {
       return createSnapshot(ProviderId.Antigravity, ProviderStatus.Offline, { source: CLI_SOURCE, errorMessage: toErrorMessage(error) });
     }

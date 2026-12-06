@@ -12,7 +12,9 @@ import { ProviderId } from '@shared/types/models/quota.model';
 export const getShortWindowLabel = (providerId: ProviderId, windowId: string, label: string): string => {
   if (windowId === 'five-hour') return '5 小時';
   if (windowId === 'weekly' || windowId === 'weekly-all') return '每週';
-  if (providerId === ProviderId.Antigravity && windowId === 'five-hour-gemini') return 'Gemini 5 小時';
-  if (providerId === ProviderId.Antigravity && windowId === 'five-hour-partner') return 'Claude/GPT 5 小時';
+  if (providerId === ProviderId.Antigravity) {
+    const groupName = { gemini: 'Gemini', partner: 'Claude/GPT' }[windowId.replace(/^(five-hour|weekly)-/, '')];
+    if (groupName !== undefined) return `${groupName} ${windowId.startsWith('weekly') ? '每週' : '5 小時'}`;
+  }
   return label;
 };
