@@ -52,7 +52,7 @@ flowchart LR
     A["claude auth status<br/>登入狀態與方案"]
     B["claude -p /usage<br/>5 小時與每週用量"]
     C["codex login status<br/>登入狀態"]
-    D["Antigravity 安裝路徑／PATH<br/>是否安裝"]
+    D["Antigravity 安裝路徑／PATH<br/>（IDE 或 agy CLI）是否安裝"]
   end
 
   subgraph MAIN["Electron 主程序"]
@@ -132,9 +132,9 @@ xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
 
 | 項目 | 內容 |
 |------|------|
-| 執行的指令 | 找執行檔：Windows `where.exe`、macOS `which`，查找 `claude`、`codex`、`antigravity`。Claude：`claude auth status`、`claude -p --no-session-persistence "/usage"`（舊版 CLI 不支援此參數時改用 `claude -p "/usage"`）；Codex：`codex login status`。參數都是程式內固定的字串，不接受外部輸入；Windows 的 `.cmd` 經由 `cmd.exe` 執行。執行時會在「子程序」的 PATH 後面補上常見安裝路徑（`~/.local/bin`、npm 全域路徑、Homebrew 路徑），不修改系統環境變數 |
+| 執行的指令 | 找執行檔：Windows `where.exe`、macOS `which`，查找 `claude`、`codex`、`antigravity`、`agy`。Claude：`claude auth status`、`claude -p --no-session-persistence "/usage"`（舊版 CLI 不支援此參數時改用 `claude -p "/usage"`）；Codex：`codex login status`。參數都是程式內固定的字串，不接受外部輸入；Windows 的 `.cmd` 經由 `cmd.exe` 執行。執行時會在「子程序」的 PATH 後面補上常見安裝路徑（`~/.local/bin`、npm 全域路徑、Homebrew 路徑），不修改系統環境變數 |
 | Claude Code 設定 | `claude -p` 會以你自己的 Claude Code 設定執行；如果你設定了 SessionStart 等 hooks，可能會在每次同步時被觸發 |
-| 讀取的檔案 | 讀取自己的 `settings.json`。不讀任何登入憑證、token 或對話紀錄，登入資料由各家 CLI 自己讀取；`claude auth status` 的輸出只取登入狀態與方案名稱，不保存其他欄位。只檢查 Antigravity 是否安裝（Windows `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`；macOS `/Applications` 或 `~/Applications` 下的 `Antigravity.app`），不讀內容 |
+| 讀取的檔案 | 讀取自己的 `settings.json`。不讀任何登入憑證、token 或對話紀錄，登入資料由各家 CLI 自己讀取；`claude auth status` 的輸出只取登入狀態與方案名稱，不保存其他欄位。只檢查 Antigravity 是否安裝：PATH 上的 `antigravity` 或 `agy`，或 IDE 安裝路徑（Windows `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`；macOS `/Applications` 或 `~/Applications` 下的 `Antigravity.app`），不讀內容 |
 | 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
 | 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除，Windows 解除安裝時也會清除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
 | 系統通知 | 用量門檻、重置提醒，以及第一次縮到系統匣時的提示，只在本機顯示 |
@@ -291,7 +291,7 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 | 項目 | 現況 |
 |------|------|
 | Codex 用量 | 只偵測安裝與 `codex login status`；已登入時顯示「無法自動讀取」與官方規則，`/status` 能否非互動讀取尚未驗證 |
-| Antigravity 用量 | 只偵測是否安裝；讀取 IDE 內部額度資料尚未實作 |
+| Antigravity 用量 | 只偵測是否安裝（IDE 或 `agy` CLI）。`agy` 有互動模式的 `/usage`，但能否在背景非互動讀取、輸出格式為何尚未實測，因此還沒實作 |
 | 程式碼簽章 | 沒有購買憑證：Windows 未簽章、macOS 只有 ad-hoc 簽章且未經 Apple 公證，第一次開啟會被系統警告（處理方式見「[安裝](#使用方式)」） |
 | 自動更新 | 未實作，新版本需重新下載安裝 |
 | 通知去重 | 「同一週期只通知一次」的紀錄存在記憶體，程式重啟後同一週期可能再通知一次 |
