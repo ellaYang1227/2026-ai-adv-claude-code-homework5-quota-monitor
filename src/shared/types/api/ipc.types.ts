@@ -21,6 +21,8 @@ export type Unsubscribe = () => void;
 
 /** preload 提供給畫面使用的 API（window.quotaApi） */
 export interface QuotaApi {
+  /** 作業系統（依平台顯示不同說明，例如 macOS 只能通知更新） */
+  platform: 'win32' | 'darwin' | 'linux' | (string & {})
   getSnapshot: () => Promise<QuotaSnapshot>
   /** 立即同步所有啟用中的工具，完成後回傳最新結果 */
   sync: () => Promise<QuotaSnapshot>

@@ -47,6 +47,12 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ isLaunchAtLogin: 'yes' }).isLaunchAtLogin).toBe(false);
   });
 
+  it('自動檢查更新預設開啟，只有明確設為 false 才關閉', () => {
+    expect(sanitizeSettings({}).isAutoUpdateCheck).toBe(true);
+    expect(sanitizeSettings({ isAutoUpdateCheck: 'no' }).isAutoUpdateCheck).toBe(true);
+    expect(sanitizeSettings({ isAutoUpdateCheck: false }).isAutoUpdateCheck).toBe(false);
+  });
+
   it('允許 0 分鐘（只手動同步）', () => {
     expect(sanitizeSettings({ syncIntervalMinutes: 0 }).syncIntervalMinutes).toBe(0);
   });

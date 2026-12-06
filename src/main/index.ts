@@ -11,6 +11,7 @@ import { createAlertService } from './services/alert-service';
 import { applyLaunchAtLogin, isLaunchedAtLogin, readLaunchAtLogin } from './services/login-item';
 import { createQuotaService } from './services/quota-service';
 import { createSettingsStore } from './services/settings-store';
+import { createUpdateService } from './services/update-service';
 import { createTrayManager } from './tray/tray-manager';
 import type { TrayManager } from './tray/tray-manager';
 import { createWindowManager } from './windows/window-manager';
@@ -23,9 +24,19 @@ const IS_MAC = process.platform === 'darwin';
 const getResourcePath = (fileName: string): string =>
   join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', fileName);
 
-const showNotification = (title: string, body: string) => {
+/** 保留通知物件直到關閉，避免被回收後點擊事件失效 */
+const activeNotificationSet = new Set<Notification>();
+
+const showNotification = (title: string, body: string, onClick?: () => void) => {
   if (!Notification.isSupported()) return;
-  new Notification({ title, body, icon: getResourcePath('app-icon.png') }).show();
+  const notification = new Notification({ title, body, icon: getResourcePath('app-icon.png') });
+  activeNotificationSet.add(notification);
+  notification.on('close', () => activeNotificationSet.delete(notification));
+  notification.on('click', () => {
+    activeNotificationSet.delete(notification);
+    onClick?.();
+  });
+  notification.show();
 };
 
 /** 週期檢查：是否到了自動同步時間，或有額度已過重置時間需要重新讀取 */
@@ -94,6 +105,12 @@ const startApp = async () => {
 
   nativeTheme.on('updated', () => windowManager.refreshBackground());
 
+  const updateService = createUpdateService({
+    isEnabled: () => settingsStore.get().isAutoUpdateCheck,
+    notify: (notice) => showNotification(notice.title, notice.body, notice.onClick),
+    onUpdateReady: (version) => trayManager?.showUpdateReady(version),
+  });
+
   trayManager = createTrayManager({
     iconPath: getResourcePath(IS_MAC ? 'trayTemplate.png' : 'tray-icon.png'),
     isTemplateIcon: IS_MAC,
@@ -101,6 +118,7 @@ const startApp = async () => {
     onOpenDashboard: () => windowManager.showDashboard(),
     onSync: () => quotaService.sync(),
     onQuit: () => app.quit(),
+    onInstallUpdate: () => updateService.quitAndInstall(),
   });
 
   app.on('before-quit', () => {
@@ -112,6 +130,7 @@ const startApp = async () => {
   // 開機自動啟動時只常駐系統匣，不打擾使用者
   if (!isLaunchedAtLogin()) windowManager.showDashboard();
   quotaService.sync();
+  updateService.start();
 
   setInterval(() => {
     const now = new Date();

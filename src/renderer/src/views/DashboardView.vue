@@ -40,6 +40,10 @@ const isLaunchAtLogin = computed({
   get: () => quotaStore.settings.isLaunchAtLogin,
   set: (value: boolean) => quotaStore.updateSettings({ isLaunchAtLogin: value }),
 });
+const isAutoUpdateCheck = computed({
+  get: () => quotaStore.settings.isAutoUpdateCheck,
+  set: (value: boolean) => quotaStore.updateSettings({ isAutoUpdateCheck: value }),
+});
 
 const handleSync = () => quotaStore.sync();
 const handleHide = () => window.quotaApi.hideDashboard();
@@ -97,6 +101,7 @@ const handleOpenAlertSettings = () => {
           v-model:reset-reminder="resetReminder"
           v-model:sync-interval-minutes="syncIntervalMinutes"
           v-model:is-launch-at-login="isLaunchAtLogin"
+          v-model:is-auto-update-check="isAutoUpdateCheck"
         />
       </div>
     </div>

@@ -8,6 +8,7 @@ const alertThreshold = defineModel<number>('alertThreshold', { required: true })
 const resetReminder = defineModel<ResetReminder>('resetReminder', { required: true });
 const syncIntervalMinutes = defineModel<number>('syncIntervalMinutes', { required: true });
 const isLaunchAtLogin = defineModel<boolean>('isLaunchAtLogin', { required: true });
+const isAutoUpdateCheck = defineModel<boolean>('isAutoUpdateCheck', { required: true });
 
 const THRESHOLD_OPTION_LIST: SelectOption<number>[] = ALERT_THRESHOLD_LIST.map((value) => ({ value, label: `${value}%` }));
 
@@ -21,6 +22,11 @@ const SYNC_INTERVAL_OPTION_LIST: SelectOption<number>[] = SYNC_INTERVAL_MINUTE_L
   value,
   label: value === 0 ? '手動' : `每 ${value} 分鐘`,
 }));
+
+// macOS 沒有付費簽章，系統不允許自動安裝，只能通知
+const UPDATE_HINT = window.quotaApi.platform === 'darwin'
+  ? '每 6 小時到 GitHub 檢查，有新版時通知並開啟下載頁'
+  : '每 6 小時到 GitHub 檢查，自動下載並在結束程式時安裝';
 </script>
 
 <template>
@@ -30,12 +36,19 @@ const SYNC_INTERVAL_OPTION_LIST: SelectOption<number>[] = SYNC_INTERVAL_MINUTE_L
       <BaseSelect v-model="alertThreshold" label="THRESHOLD · 用量達到時提醒" :option-list="THRESHOLD_OPTION_LIST" is-mono />
       <BaseSelect v-model="resetReminder" label="RESET · 重置前提醒" :option-list="RESET_REMINDER_OPTION_LIST" />
       <BaseSelect v-model="syncIntervalMinutes" label="SYNC · 同步頻率" :option-list="SYNC_INTERVAL_OPTION_LIST" />
-      <div class="alert-panel__startup">
-        <span class="alert-panel__startup-info">
-          <span class="alert-panel__startup-name">開機時自動啟動</span>
-          <span class="alert-panel__startup-hint">登入系統後直接常駐系統匣，不開啟儀表板</span>
+      <div class="alert-panel__toggle">
+        <span class="alert-panel__toggle-info">
+          <span class="alert-panel__toggle-name">開機時自動啟動</span>
+          <span class="alert-panel__toggle-hint">登入系統後直接常駐系統匣，不開啟儀表板</span>
         </span>
         <BaseSwitch v-model="isLaunchAtLogin" label="開機時自動啟動" />
+      </div>
+      <div class="alert-panel__toggle">
+        <span class="alert-panel__toggle-info">
+          <span class="alert-panel__toggle-name">自動檢查更新</span>
+          <span class="alert-panel__toggle-hint">{{ UPDATE_HINT }}</span>
+        </span>
+        <BaseSwitch v-model="isAutoUpdateCheck" label="自動檢查更新" />
       </div>
     </div>
   </section>
@@ -68,7 +81,7 @@ const SYNC_INTERVAL_OPTION_LIST: SelectOption<number>[] = SYNC_INTERVAL_MINUTE_L
     gap: 0.875rem;
   }
 
-  &__startup {
+  &__toggle {
     display: flex;
     gap: 0.75rem;
     align-items: center;
@@ -79,19 +92,19 @@ const SYNC_INTERVAL_OPTION_LIST: SelectOption<number>[] = SYNC_INTERVAL_MINUTE_L
     background-color: var(--custom-color-panel-hi);
   }
 
-  &__startup-info {
+  &__toggle-info {
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: 2px;
   }
 
-  &__startup-name {
+  &__toggle-name {
     font-size: var(--custom-font-size-base);
     font-weight: 600;
   }
 
-  &__startup-hint {
+  &__toggle-hint {
     font-size: var(--custom-font-size-sm);
     color: var(--custom-color-muted);
   }

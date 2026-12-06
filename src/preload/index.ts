@@ -10,6 +10,7 @@ const subscribe = <T>(channel: string, listener: (payload: T) => void): Unsubscr
 };
 
 const quotaApi: QuotaApi = {
+  platform: process.platform,
   getSnapshot: () => ipcRenderer.invoke(IpcChannel.GetSnapshot),
   sync: () => ipcRenderer.invoke(IpcChannel.Sync),
   onSnapshotUpdated: (listener) => subscribe(IpcChannel.SnapshotUpdated, listener),

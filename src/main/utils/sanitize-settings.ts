@@ -38,5 +38,7 @@ export const sanitizeSettings = (raw: unknown): AppSettings => {
     pausedProviderIdList,
     hasShownTrayHint: raw.hasShownTrayHint === true,
     isLaunchAtLogin: raw.isLaunchAtLogin === true,
+    // 預設開啟：只有明確關閉才停止檢查
+    isAutoUpdateCheck: raw.isAutoUpdateCheck !== false,
   };
 };

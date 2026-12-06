@@ -7,6 +7,8 @@ import type { Rectangle } from 'electron';
 export interface TrayManager {
   /** 依最新用量更新滑鼠停留時的提示文字 */
   updateTooltip: (snapshot: QuotaSnapshot) => void
+  /** 新版已下載時，在右鍵選單加上「重新啟動以更新」 */
+  showUpdateReady: (version: string) => void
 }
 
 interface TrayManagerOptions {
@@ -17,6 +19,7 @@ interface TrayManagerOptions {
   onOpenDashboard: () => void
   onSync: () => void
   onQuit: () => void
+  onInstallUpdate: () => void
 }
 
 const APP_NAME = 'AI 額度監控';
@@ -50,12 +53,17 @@ export const createTrayManager = (options: TrayManagerOptions): TrayManager => {
   const tray = new Tray(icon);
   tray.setToolTip(APP_NAME);
 
-  const contextMenu = Menu.buildFromTemplate([
-    { label: '開啟儀表板', click: options.onOpenDashboard },
-    { label: '立即同步', click: options.onSync },
-    { type: 'separator' },
-    { label: '結束程式', click: options.onQuit },
-  ]);
+  let readyVersion: string | null = null;
+
+  const buildContextMenu = () =>
+    Menu.buildFromTemplate([
+      { label: '開啟儀表板', click: options.onOpenDashboard },
+      { label: '立即同步', click: options.onSync },
+      { type: 'separator' },
+      ...(readyVersion === null ? [] : [{ label: `重新啟動以更新到 ${readyVersion}`, click: options.onInstallUpdate }, { type: 'separator' as const }]),
+      { label: '結束程式', click: options.onQuit },
+    ]);
+  let contextMenu = buildContextMenu();
 
   tray.on('click', (_event, bounds) => options.onToggle(bounds));
   tray.on('double-click', options.onOpenDashboard);
@@ -63,5 +71,9 @@ export const createTrayManager = (options: TrayManagerOptions): TrayManager => {
 
   return {
     updateTooltip: (snapshot) => tray.setToolTip(buildTooltipText(snapshot)),
+    showUpdateReady: (version) => {
+      readyVersion = version;
+      contextMenu = buildContextMenu();
+    },
   };
 };

@@ -30,6 +30,8 @@ export interface AppSettings {
   hasShownTrayHint: boolean
   /** 登入系統時自動啟動（只在安裝版生效） */
   isLaunchAtLogin: boolean
+  /** 定期到 GitHub Releases 檢查新版本（只在安裝版生效） */
+  isAutoUpdateCheck: boolean
 }
 
 export const ALERT_THRESHOLD_LIST = [80, 90, 95] as const;
@@ -43,4 +45,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   pausedProviderIdList: [],
   hasShownTrayHint: false,
   isLaunchAtLogin: false,
+  isAutoUpdateCheck: true,
 };
