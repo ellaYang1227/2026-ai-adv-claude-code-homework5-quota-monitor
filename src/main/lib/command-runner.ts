@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import type { ChildProcess, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
@@ -37,6 +38,33 @@ const buildCommandEnv = (): NodeJS.ProcessEnv => {
 };
 
 /**
+ * 啟動外部指令（補上常見 PATH、隱藏視窗）
+ * @param file - 執行檔完整路徑
+ * @param argList - 參數（只使用程式內的固定字串，不接受使用者輸入）
+ * @returns 子程序；stdin / stdout / stderr 皆為 pipe
+ */
+export const spawnCommand = (file: string, argList: string[]): ChildProcessWithoutNullStreams => {
+  // Windows 上 .cmd / .bat 必須交給 cmd.exe 執行；參數皆為程式內的固定字串，由 Node 負責加引號
+  const isBatchFile = IS_WINDOWS && /\.(cmd|bat)$/i.test(file);
+  const command = isBatchFile ? (process.env.ComSpec ?? 'cmd.exe') : file;
+  const commandArgList = isBatchFile ? ['/d', '/c', file, ...argList] : argList;
+  return spawn(command, commandArgList, { env: buildCommandEnv(), windowsHide: true });
+};
+
+/**
+ * 強制結束子程序；Windows 上連同它啟動的子程序一起結束（.cmd 會再啟動 node 等程序）
+ * @param child - 要結束的子程序
+ */
+export const killProcessTree = (child: ChildProcess): void => {
+  if (child.exitCode !== null || child.pid === undefined) return;
+  if (IS_WINDOWS) {
+    spawn('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }).on('error', () => child.kill());
+    return;
+  }
+  child.kill();
+};
+
+/**
  * 執行外部指令並收集輸出；指令以非 0 結束不會丟錯，由呼叫端依 exitCode 判斷
  * @param file - 執行檔完整路徑
  * @param argList - 參數（只使用程式內的固定字串，不接受使用者輸入）
@@ -46,14 +74,7 @@ const buildCommandEnv = (): NodeJS.ProcessEnv => {
  */
 export const runCommand = (file: string, argList: string[], options: RunCommandOptions): Promise<CommandResult> =>
   new Promise((resolve, reject) => {
-    // Windows 上 .cmd / .bat 必須交給 cmd.exe 執行；參數皆為程式內的固定字串，由 Node 負責加引號
-    const isBatchFile = IS_WINDOWS && /\.(cmd|bat)$/i.test(file);
-    const command = isBatchFile ? (process.env.ComSpec ?? 'cmd.exe') : file;
-    const commandArgList = isBatchFile ? ['/d', '/c', file, ...argList] : argList;
-    const child = spawn(command, commandArgList, {
-      env: buildCommandEnv(),
-      windowsHide: true,
-    });
+    const child = spawnCommand(file, argList);
 
     let stdout = '';
     let stderr = '';
@@ -67,7 +88,7 @@ export const runCommand = (file: string, argList: string[], options: RunCommandO
     };
 
     const timer = setTimeout(() => {
-      child.kill();
+      killProcessTree(child);
       settle(() => reject(new Error(`指令逾時（${Math.round(options.timeoutMs / 1000)} 秒）`)));
     }, options.timeoutMs);
 
