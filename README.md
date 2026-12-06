@@ -1,31 +1,87 @@
 # AI 額度監控｜第五場作業
 
-常駐在系統匣（Windows）／選單列（macOS）的桌面工具，集中查看 Claude、Codex、Google Antigravity 的用量與重置時間，並列出各家官方的額度計算方式。以 Electron + Vue 3 + TypeScript + Vite 實作，用量透過呼叫各工具的 CLI 取得，不解析本機紀錄檔。
+> **AI 額度監控：在系統匣隨時看到 Claude、Codex、Antigravity 還剩多少額度、什麼時候重置。**
 
-## [作業5] AI 額度監控工具
-
-| 功能 | 說明 |
-|------|------|
-| 先設計再開發 | 以 Claude Design 繪製系統匣面板、儀表板，以及未登入、未安裝、無法讀取等狀態，確認後才進入實作 |
-| 用量讀取 | Claude 以 `claude auth status` 判斷登入與方案、以 `claude -p "/usage"` 讀取 5 小時工作階段與每週用量（不耗用額度）；Codex、Antigravity 偵測安裝與登入狀態 |
-| 官方額度規則 | 每張卡片可展開「計算方式」，整理各家官方說明的 5 小時、每週與方案倍數規則，附官方連結 |
-| 系統匣快速檢視 | 左鍵開啟面板、右鍵選單（開啟儀表板／立即同步／結束程式），底部顯示「最需注意」的額度 |
-| 提醒 | 用量達門檻（80／90／95%）、重置前 15 分鐘或重置時發出系統通知，同一個重置週期只通知一次 |
-| 監控設定 | 可關閉不用的工具（不顯示、不提醒）、切換同步頻率與系統／亮色／暗色外觀 |
+常駐在 Windows 系統匣／macOS 選單列的桌面工具，用一個畫面集中顯示各家 AI 程式開發工具的用量、重置倒數與官方額度計算方式，快用完或重置時發出系統通知。以 Electron + Vue 3 + TypeScript + Vite 實作，用量透過呼叫各工具自己的 CLI 取得。
 
 儲存庫：[2026-ai-adv-claude-code-homework5-quota-monitor](https://github.com/ellaYang1227/2026-ai-adv-claude-code-homework5-quota-monitor)
 
 > 🎨 設計稿：[Claude Design 畫布](https://claude.ai/artifact/8df4HLBQUkQ9TsndfZKKqH)（需登入）
+
+## 解決什麼問題
+
+**適合誰**：同時訂閱多個 AI 程式開發工具的開發者，例如 Claude Pro／Max（Claude Code）、ChatGPT Plus／Pro（Codex）、Google AI Pro（Antigravity）。
+
+**沒有這個工具時的不方便**：
+
+- 每家的額度規則都不一樣：Claude 是「5 小時滾動 + 每週固定時間重置」，Codex 依方案有或沒有 5 小時限制，Antigravity 的 Gemini 與 Claude／GPT 模型各自計算。要記住規則得分別翻各家說明頁。
+- 查用量的地方分散：Claude 要在終端機輸入 `/usage`、Codex 要進設定的 Usage 頁、Antigravity 要開 IDE 設定，沒有一個地方能一次看完。
+- 常常做到一半才發現額度用完被擋下，或不知道還要等多久才重置；CLI 顯示的「resets Dec 10, 11am」也要自己換算還剩幾小時。
+
+## 功能特色
+
+| 功能 | 說明 | 原本的做法 |
+|------|------|------------|
+| 一個畫面看全部 | 儀表板與系統匣面板同時列出 Claude、Codex、Antigravity，以 20 格用量條和顏色（≥75% 警告、≥90% 危險）標示用量 | 分別開終端機、設定頁查看 |
+| 重置倒數 | 依 CLI 回報的重置時間換算成「剩 2 小時 14 分」，最先重置的額度排在最上方 | 自己把日期時間換算成剩餘時間 |
+| 用量與重置提醒 | 用量達門檻（80／90／95%）、重置前 15 分鐘或重置時發出系統通知，同一個週期只通知一次 | 用完被擋下才發現 |
+| 官方額度規則 | 每張卡片可展開「計算方式」，整理各家官方說明的 5 小時、每週與方案倍數規則，附官方連結 | 翻各家說明頁、文章 |
+| 系統匣常駐 | 左鍵開啟快速面板、右鍵選單（開啟儀表板／立即同步／結束程式），底部顯示「最需注意」的額度；可設定開機自動啟動 | 每次要查都得切換視窗、輸入指令 |
+| 狀態引導 | 未登入時直接顯示要執行的登入指令；未安裝的工具不提醒，也可以關閉不用的工具 | 讀不到用量時不知道原因 |
+
+> Codex 與 Antigravity 目前只偵測安裝與登入狀態、顯示官方規則，還不能讀取實際用量，詳見「[已知限制](#已知限制)」。
+
+## 作品截圖
+
+### 系統畫面
+
+<!-- 系統畫面：Windows 工作列的系統匣圖示 + 點開的快速面板、系統通知，截圖存放於 docs/images/ -->
+
+### 工具畫面
 
 | 畫面 | 暗色 | 亮色 |
 |------|------|------|
 | 儀表板 | <img src="./docs/images/dashboard-dark.png" alt="儀表板（暗色）" width="420" /> | <img src="./docs/images/dashboard-light.png" alt="儀表板（亮色）" width="420" /> |
 | 系統匣面板 | <img src="./docs/images/tray-dark.png" alt="系統匣面板（暗色）" width="260" /> | <img src="./docs/images/tray-light.png" alt="系統匣面板（亮色）" width="260" /> |
 
+### 運作概念
+
+```mermaid
+flowchart LR
+  subgraph CLI["本機 CLI（各工具自己的指令）"]
+    A["claude auth status<br/>登入狀態與方案"]
+    B["claude -p /usage<br/>5 小時與每週用量"]
+    C["codex login status<br/>登入狀態"]
+    D["Antigravity 安裝路徑／PATH<br/>是否安裝"]
+  end
+
+  subgraph MAIN["Electron 主程序"]
+    E["providers<br/>執行指令、解析輸出"]
+    F["quota-service<br/>同步排程（5／15 分鐘、重置時）"]
+    G["alert-service<br/>門檻與重置判斷、去重"]
+    S[("settings.json<br/>使用者設定")]
+  end
+
+  subgraph UI["顯示"]
+    H["儀表板"]
+    I["系統匣面板"]
+    J["系統通知"]
+  end
+
+  A & B & C & D --> E --> F
+  F --> G --> J
+  F -- IPC --> H
+  F -- IPC --> I
+  S <--> F
+  B -. "CLI 以你既有的登入<br/>向 Anthropic 查詢" .-> X(["Anthropic API"])
+```
+
 ---
 
 ## 目錄
 
+- [安裝](#使用方式)
+- [資料與權限](#資料與權限)
 - [快速開始](#快速開始)
 - [開發指令](#開發指令)
 - [專案結構](#專案結構)
@@ -36,7 +92,46 @@
 - [已知限制](#已知限制)
 - [疑難排解](#疑難排解)
 - [技術棧](#技術棧)
+- [開發過程](#開發過程)
 - [相關文件](#相關文件)
+
+## 使用方式
+
+支援 Windows 10／11 與 macOS（Apple 晶片、Intel）。一般使用者照本節安裝即可；要從原始碼執行請見「[快速開始](#快速開始)」。
+
+### 一般使用者安裝
+
+到 [Releases](https://github.com/ellaYang1227/2026-ai-adv-claude-code-homework5-quota-monitor/releases/latest) 下載對應系統的安裝檔。安裝檔沒有付費的程式碼簽章，第一次開啟時系統會跳出警告，照下表處理一次即可。
+
+| 系統 | 下載檔案 | 安裝與第一次開啟 |
+|------|----------|------------------|
+| Windows 10／11 | `ai-quota-monitor-<版本>-windows-setup.exe` | 執行安裝檔；出現「Windows 已保護您的電腦」時按「其他資訊」→「仍要執行」。安裝在使用者資料夾，不需要系統管理員權限 |
+| macOS（Apple 晶片） | `ai-quota-monitor-<版本>-mac-arm64.dmg` | 打開 dmg，把 App 拖進「應用程式」。第一次開啟被擋下時，到「系統設定 › 隱私權與安全性」按「強制打開」 |
+| macOS（Intel） | `ai-quota-monitor-<版本>-mac-x64.dmg` | 同上 |
+
+macOS 若顯示「已損毀，無法打開」，在終端機執行下列指令移除下載標記後再開啟：
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/AI Quota Monitor.app"
+```
+
+使用前提：電腦上要有 Claude Code 並已登入（`claude auth login`），否則 Claude 會顯示未安裝或未登入。想要開機就常駐系統匣，可在儀表板「提醒規則」打開「開機時自動啟動」。
+
+## 資料與權限
+
+這個工具只在本機執行，**不會送出任何資料**，也沒有使用統計或錯誤回報。
+
+| 項目 | 內容 |
+|------|------|
+| 執行的指令 | 找執行檔：Windows `where.exe`、macOS `which`，查找 `claude`、`codex`、`antigravity`。Claude：`claude auth status`、`claude -p --no-session-persistence "/usage"`（舊版 CLI 不支援此參數時改用 `claude -p "/usage"`）；Codex：`codex login status`。參數都是程式內固定的字串，不接受外部輸入；Windows 的 `.cmd` 經由 `cmd.exe` 執行。執行時會在「子程序」的 PATH 後面補上常見安裝路徑（`~/.local/bin`、npm 全域路徑、Homebrew 路徑），不修改系統環境變數 |
+| Claude Code 設定 | `claude -p` 會以你自己的 Claude Code 設定執行；如果你設定了 SessionStart 等 hooks，可能會在每次同步時被觸發 |
+| 讀取的檔案 | 讀取自己的 `settings.json`。不讀任何登入憑證、token 或對話紀錄，登入資料由各家 CLI 自己讀取；`claude auth status` 的輸出只取登入狀態與方案名稱，不保存其他欄位。只檢查 Antigravity 是否安裝（Windows `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`；macOS `/Applications` 或 `~/Applications` 下的 `Antigravity.app`），不讀內容 |
+| 寫入的檔案 | 使用者設定 `settings.json`（存檔時先寫 `settings.json.tmp` 再改名）與 Electron 快取，位於 Windows `%APPDATA%\AI Quota Monitor\`、macOS `~/Library/Application Support/AI Quota Monitor/`。查詢用量時加上 `--no-session-persistence`，不會在 `~/.claude/projects` 留下對話紀錄（舊版 Claude Code 不支援此參數時仍會留下） |
+| 系統設定 | 只有打開「開機時自動啟動」時，才會把程式加入系統的登入項目（Windows 為目前使用者的啟動登錄機碼，macOS 為登入項目）；關閉即移除。Windows 安裝程式另會建立開始選單捷徑與解除安裝資訊 |
+| 系統通知 | 用量門檻、重置提醒，以及第一次縮到系統匣時的提示，只在本機顯示 |
+| 連到的網址 | 本程式本身不發出網路請求：畫面的 CSP 只允許本機資源（含開發用的 `ws://localhost`），字型隨程式打包。`claude` CLI 查詢用量時會以你既有的登入連到 Anthropic，這是 Claude Code 本身的行為；`codex login status` 是否連網由 Codex CLI 決定。點「官方說明」連結時，以預設瀏覽器開啟 support.claude.com、developers.openai.com、blog.google |
+| 送出的資料 | 無 |
+| 需要的權限 | 不需要系統管理員權限；Windows 預設安裝在使用者資料夾 |
 
 ## 快速開始
 
@@ -64,7 +159,14 @@ npm run dev
 |------|------|
 | `npm run dev` | 開發模式，畫面修改即時更新；主程序修改會自動重啟 Electron |
 | `npm run build` | 建置主程序、preload 與畫面到 `out/` |
-| `npm run start` | 建置後以正式版設定啟動，用來確認打包前的實際行為 |
+| `npm run start` | 建置後以建置產物啟動，用來確認打包前的畫面與行為（非安裝版，開機自動啟動不生效） |
+
+### 打包安裝檔
+
+| 指令 | 用途 |
+|------|------|
+| `npm run dist:win` | 產生 Windows 安裝檔到 `dist/`，可在 Windows 上直接執行 |
+| `npm run dist:mac` | 產生 macOS dmg（Apple 晶片與 Intel 各一個），**只能在 Mac 上執行**；沒有 Mac 時改用「[CI / CD 與部署](#ci--cd-與部署)」的自動建置 |
 
 ### 檢查與測試
 
@@ -78,6 +180,7 @@ npm run dev
 
 ```text
 .
+├── .github/workflows/       # GitHub Actions（見「CI / CD 與部署」）
 ├── .types/                  # 全域型別宣告（window.quotaApi）
 ├── docs/images/             # README 使用的截圖
 ├── resources/               # 系統匣與應用程式圖示（由 npm run icons 產生，請勿手改）
@@ -94,6 +197,8 @@ npm run dev
 │   └── shared/              # 主程序與畫面共用的型別、IPC 頻道與官方額度規則
 ├── tests/                   # 單元測試，目錄對應 src/main 與 src/renderer
 ├── out/                     # 建置產物（不進版控）
+├── dist/                    # 安裝檔輸出（不進版控）
+├── electron-builder.yml     # 安裝檔打包設定（Windows／macOS）
 ├── electron.vite.config.ts  # 主程序／preload／畫面三段的建置設定
 ├── package.json
 ├── package-lock.json
@@ -127,7 +232,22 @@ npm run build
 
 ## CI / CD 與部署
 
-目前沒有設定 CI，也還沒有安裝檔打包流程，見「[已知限制](#已知限制)」。
+推送版本 tag 時，`.github/workflows/release.yml` 會自動建置並發布安裝檔：
+
+| 階段 | 執行環境 | 內容 | 失敗時 |
+|------|----------|------|--------|
+| build（Windows） | `windows-latest` | 型別檢查 → 單元測試 → `dist:win` | 不會發布 |
+| build（macOS） | `macos-latest` | 型別檢查 → 單元測試 → `dist:mac` | 不會發布 |
+| release | `ubuntu-latest` | 兩個平台都成功後，建立 GitHub Release 並上傳安裝檔，發布說明由 commit 自動產生 | — |
+
+發布新版本（先把 `package.json` 的 `version` 改成同一個版本號並推上去）：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+一般推送到 `main` 不會觸發任何流程，也沒有人工審核關卡；tag 推上去就會公開發布。
 
 ## 核心機制
 
@@ -161,8 +281,11 @@ npm run build
 |------|------|
 | Codex 用量 | 只偵測安裝與 `codex login status`；已登入時顯示「無法自動讀取」與官方規則，`/status` 能否非互動讀取尚未驗證 |
 | Antigravity 用量 | 只偵測是否安裝；讀取 IDE 內部額度資料尚未實作 |
-| 安裝檔 | 尚未加入 electron-builder 等打包工具；macOS 安裝檔需在 Mac 上建置與簽章 |
-| macOS | 程式碼已處理選單列 Template 圖示與 GUI 程式的 PATH，但只在 Windows 上實際執行過 |
+| 程式碼簽章 | 沒有購買憑證：Windows 未簽章、macOS 只有 ad-hoc 簽章且未經 Apple 公證，第一次開啟會被系統警告（處理方式見「[安裝](#使用方式)」） |
+| 自動更新 | 未實作，新版本需重新下載安裝 |
+| 通知去重 | 「同一週期只通知一次」的紀錄存在記憶體，程式重啟後同一週期可能再通知一次 |
+| macOS | 程式碼已處理選單列 Template 圖示與 GUI 程式的 PATH，但只在 Windows 上實際執行過；開機自動啟動時是否會略過儀表板，依 macOS 版本而定 |
+| 開機自動啟動 | 只在安裝版生效，`npm run dev` 下切換開關不會註冊到系統 |
 
 ## 疑難排解
 
@@ -171,7 +294,8 @@ npm run build
 | `npm run dev` 出現 Electron failed to install correctly | Electron 執行檔是安裝後才下載，下載中斷時不會報錯 | 執行 `node node_modules/electron/install.js` |
 | Claude 顯示 NOT FOUND，但終端機能執行 `claude` | 從開始選單／Finder 啟動的程式 PATH 較少 | 確認 `claude` 位於 `src/main/lib/command-runner.ts` 補上的常見路徑之一 |
 | Claude 顯示 OFFLINE「無法解析 /usage 的輸出」 | Claude Code 改了 `/usage` 的顯示格式 | 依新格式更新 `parse-claude-output.ts` 的規則，並補一筆測試 |
-| 設定想恢復預設 | 設定存在使用者資料夾的 `settings.json` | 結束程式後刪除 Windows `%APPDATA%\2026-ai-adv-claude-code-homework5-quota-monitor\settings.json`（macOS 在 `~/Library/Application Support/` 下同名資料夾） |
+| 設定想恢復預設 | 設定存在使用者資料夾的 `settings.json` | 結束程式後刪除 Windows `%APPDATA%\AI Quota Monitor\settings.json`（macOS 為 `~/Library/Application Support/AI Quota Monitor/settings.json`） |
+| 開機自動啟動的開關打開了，但沒有效果 | 開發模式不會註冊；或使用者在工作管理員「啟動應用程式」中停用了 | 用安裝版測試；程式啟動時會以系統實際狀態為準，開關會自動同步 |
 | 關掉視窗後程式還在 | 設計如此，關閉只會縮到系統匣 | 系統匣圖示右鍵 →「結束程式」 |
 
 ## 技術棧
@@ -183,7 +307,30 @@ npm run build
 | Vue 3 + Pinia + Vue Router | 儀表板與系統匣面板共用元件與狀態，以 hash 路由區分視窗 |
 | TypeScript | 主程序與畫面共用型別（`src/shared`），IPC 兩端的資料格式由編譯器檢查 |
 | Vitest | 與 Vite 共用設定，直接測試 CLI 解析等純函式 |
+| electron-builder | 一份設定產生 Windows 安裝程式與 macOS dmg，支援不使用付費憑證的 ad-hoc 簽章 |
+| GitHub Actions | 沒有 Mac 也能建置 macOS 安裝檔，並與 Windows 版一起發布到 Releases |
 | @fontsource | 字型隨程式打包，離線也能正確顯示 |
+
+## 開發過程
+
+**使用的 AI Agent**：全程使用 Claude Code（Claude Opus 5.5）。先用 Claude Design 繪製設計稿並以 Artifact 分享確認，再由 Claude Code 實作、測試、打包與撰寫文件。
+
+**流程**：需求討論 → 設計稿（系統匣、儀表板、各種狀態）→ 可行性測試 → 實作與單元測試 → 實際啟動截圖驗證 → 打包與自動發布。
+
+### 遇到的問題與 AI 協助解決的方式
+
+| 問題 | 怎麼發現 | 怎麼解決 |
+|------|----------|----------|
+| 不確定能不能取得用量 | 開發前先請 AI 做可行性測試 | 實際執行 `claude -p "/usage"`，實測能讀到 5 小時與每週用量、約 1.5 秒完成且不耗用額度（以當時的 Claude Code 版本為準），才開始開發；用量來源選擇呼叫 CLI，而不是解析本機紀錄檔 |
+| 讀不到用量的工具要怎麼顯示 | 設計討論 | 一度加入「手動輸入用量」，後來評估不實用而刪除；改成「無法自動讀取」提示 + 官方規則，並區分未登入、未安裝、無法讀取三種狀態，各自給出下一步 |
+| 設計稿的可讀性 | 逐輪檢視設計稿 | 依回饋提高「重新偵測」按鈕對比、統一系統匣與儀表板的用量條格數與高度、勾選框改成開關、修正下拉選單箭頭位置 |
+| Git Bash 把 `/usage` 轉成檔案路徑 | 可行性測試時指令失敗 | 程式改用 spawn 直接執行 CLI、不經 Git Bash，避開路徑轉換；只有 Windows 的 `.cmd` 交給 `cmd.exe` |
+| 時間解析錯誤 | AI 撰寫的單元測試失敗 | 測試抓到不存在的「13pm」被當成下午 1 點，修正為只接受 1–12 點 |
+| 每次同步都留下 Claude 對話紀錄 | 撰寫本節「資料與權限」時實際查證 | 發現每次 `claude -p` 都會在 `~/.claude/projects` 新增紀錄（每 5 分鐘一筆），改加 `--no-session-persistence` 並驗證不再產生 |
+| Windows 執行 `.cmd` 出現 DEP0190 安全性警告 | 實際啟動 App 時的主控台輸出 | 改由 `cmd.exe` 執行，參數交給 Node 處理引號 |
+| 框架選擇 | AI 檢查開發環境 | 開發機沒有 Rust，無法使用 Tauri，改用 Electron；同一份程式即可支援 Windows 與 macOS |
+| 沒有 Mac 也要產生 macOS 安裝檔 | 規劃打包時 | 用 GitHub Actions 在 macOS 機器上建置，不購買憑證，改用 ad-hoc 簽章並在 README 說明首次開啟方式 |
+| 確認畫面是否符合設計 | 型別檢查與測試無法看出畫面問題 | 請 Claude Code 撰寫臨時腳本（未納入儲存庫）啟動 App 並自動截圖暗色、亮色，逐張對照設計稿 |
 
 ## 相關文件
 
