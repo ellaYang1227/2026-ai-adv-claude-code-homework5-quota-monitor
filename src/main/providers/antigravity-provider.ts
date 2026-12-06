@@ -14,6 +14,8 @@ const INSTALL_PATH_LIST: Partial<Record<NodeJS.Platform, string[]>> = {
   linux: ['/usr/share/antigravity', '/opt/Antigravity'],
 };
 
+const EXECUTABLE_NAME_LIST = ['antigravity', 'agy'];
+
 const pathExists = async (path: string): Promise<boolean> => {
   try {
     await access(path);
@@ -27,12 +29,14 @@ const detectInstalled = async (): Promise<boolean> => {
   const pathList = INSTALL_PATH_LIST[process.platform] ?? [];
   const existList = await Promise.all(pathList.map(pathExists));
   if (existList.some(Boolean)) return true;
-  return (await findExecutable('antigravity')) !== null;
+  // IDE 的命令列啟動器是 antigravity，獨立安裝的 Antigravity CLI 是 agy，任一個存在就算已安裝
+  const executableList = await Promise.all(EXECUTABLE_NAME_LIST.map(findExecutable));
+  return executableList.some((executable) => executable !== null);
 };
 
 /**
- * Antigravity：目前只偵測是否安裝
- * @remarks 讀取 IDE 內部額度資料尚未驗證，已安裝時一律顯示「無法自動讀取」與官方規則
+ * Antigravity：目前只偵測是否安裝（IDE 或 agy CLI）
+ * @remarks agy 有互動模式的 /usage，但能否非互動讀取與輸出格式尚未實測，已安裝時一律顯示官方規則
  */
 export const antigravityProvider: QuotaProvider = {
   id: ProviderId.Antigravity,
@@ -44,7 +48,7 @@ export const antigravityProvider: QuotaProvider = {
 
     return createSnapshot(ProviderId.Antigravity, ProviderStatus.Offline, {
       source: SOURCE,
-      errorMessage: '無法自動讀取用量，目前只顯示官方額度規則。工具會持續嘗試讀取，成功後自動顯示。',
+      errorMessage: '目前還不支援自動讀取 Antigravity 用量，這裡只顯示官方額度規則。要查看實際用量，請在 Antigravity CLI（agy）執行 /usage。',
     });
   },
 };
