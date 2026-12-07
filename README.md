@@ -208,6 +208,7 @@ npm run dev
 ├── .github/workflows/       # GitHub Actions（見「CI / CD 與部署」）
 ├── .types/                  # 全域型別宣告（window.quotaApi）
 ├── docs/images/             # README 使用的截圖
+├── CLAUDE.md                # 給 AI Agent（Claude Code）的專案說明、常用指令與安全規則
 ├── resources/               # 圖示（由 npm run icons 產生，請勿手改）與 Windows 安裝程式的自訂腳本 installer.nsh
 ├── scripts/                 # 開發用腳本，不會打包進程式
 ├── src/
@@ -250,7 +251,7 @@ npm run build
 
 | 範圍 | 測試內容 |
 |------|----------|
-| `tests/main/` | `/usage` 與 `auth status` 輸出解析（含實際取得的輸出）、重置時間轉換（跨年、12am／12pm、無效時間）、設定驗證、提醒去重與時間窗 |
+| `tests/main/` | Claude `/usage` 與 `auth status`、Codex `account/rateLimits/read`、`agy usage --json` 的輸出解析（含實際取得的輸出）、重置時間轉換（跨年、12am／12pm、無效時間）、設定驗證、提醒去重與時間窗、JSON-RPC 請求（錯誤回應、程序提前結束、逾時）、外部連結白名單、尋找執行檔（不搜尋工作目錄、略過相對路徑、Windows 只接受 `.exe`／`.cmd`／`.bat`） |
 | `tests/renderer/` | 倒數與時間格式、用量顏色門檻、20 格用量條亮格數、額度名稱縮寫 |
 
 **尚未覆蓋**：Vue 元件、IPC、視窗與系統匣行為、實際呼叫 CLI 的 provider，目前以手動啟動確認。
@@ -316,6 +317,7 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 | 通知去重 | 「同一週期只通知一次」的紀錄存在記憶體，程式重啟後同一週期可能再通知一次 |
 | macOS | 程式碼已處理選單列 Template 圖示與 GUI 程式的 PATH，但只在 Windows 上實際執行過；開機自動啟動時是否會略過儀表板，依 macOS 版本而定 |
 | 開機自動啟動 | 只在安裝版生效，`npm run dev` 下切換開關不會註冊到系統 |
+| Antigravity CLI 的 log | `agy` 每執行一次就在 `~/.gemini/antigravity-cli/log/` 新增一個 log 檔，這是 CLI 本身的行為，本程式不會清理；每 5 分鐘同步一天約 288 個，可自行刪除舊檔或在「設定」調低同步頻率 |
 
 ## 疑難排解
 
@@ -363,11 +365,13 @@ workflow 的安全設定：預設權限唯讀，只有 release 階段可寫入 r
 | 框架選擇 | AI 檢查開發環境 | 開發機沒有 Rust，無法使用 Tauri，改用 Electron；同一份程式即可支援 Windows 與 macOS |
 | 沒有 Mac 也要產生 macOS 安裝檔 | 規劃打包時 | 用 GitHub Actions 在 macOS 機器上建置，不購買憑證，改用 ad-hoc 簽章並在 README 說明首次開啟方式 |
 | 確認畫面是否符合設計 | 型別檢查與測試無法看出畫面問題 | 請 Claude Code 撰寫臨時腳本（未納入儲存庫）啟動 App 並自動截圖暗色、亮色，逐張對照設計稿 |
+| 資安審查發現的問題 | 請 Claude Code 以資安角度檢查整個儲存庫與所有 commit 歷史 | 沒有發現機密資料；修正兩處：尋找執行檔原本用 `where.exe`，會先搜尋工作目錄，改成程式自己只在 PATH 的絕對路徑中尋找，系統程式也改用完整路徑執行；README 的 updater 路徑因跳脫字元少了反斜線，已修正並補上各家 CLI 自行寫入 log、連到 Google 等說明 |
 
 ## 相關文件
 
 | 文件 | 連結 |
 |------|------|
+| AI Agent 專案說明 | [CLAUDE.md](./CLAUDE.md)：專案目標、常用指令、架構與安全規則 |
 | 設計稿 | [Claude Design 畫布](https://claude.ai/artifact/8df4HLBQUkQ9TsndfZKKqH)（需登入） |
 | Claude 額度說明 | [What is the Max plan?](https://support.claude.com/en/articles/11049741-what-is-the-max-plan) |
 | Codex 額度說明 | [Codex Pricing](https://developers.openai.com/codex/pricing) |
