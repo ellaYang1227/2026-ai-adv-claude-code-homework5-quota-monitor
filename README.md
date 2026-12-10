@@ -75,6 +75,7 @@ flowchart LR
     F["quota-service<br/>同步排程（5／15 分鐘、重置時）"]
     G["alert-service<br/>門檻與重置判斷、去重"]
     S[("settings.json<br/>使用者設定")]
+    U["update-service<br/>自動檢查更新（可關閉）"]
   end
 
   subgraph UI["顯示"]
@@ -89,7 +90,12 @@ flowchart LR
   F -- IPC --> I
   S <--> F
   B -. "CLI 以你既有的登入<br/>向 Anthropic 查詢" .-> X(["Anthropic API"])
+  C -. "CLI 以你既有的登入<br/>向 OpenAI 查詢" .-> Y(["OpenAI API"])
+  D -. "CLI 以你既有的登入<br/>向 Google 查詢" .-> Z(["Google API"])
+  U -. "HTTPS 讀取版本資訊<br/>Windows 另下載安裝檔" .-> R(["GitHub Releases"])
 ```
+
+圖中虛線是會連出本機的地方：前三條由各家 CLI 以你既有的登入發出，是 CLI 本身的行為；只有最後一條（自動檢查更新）由本程式發出。詳見「[資料與權限](#資料與權限)」。
 
 ---
 
