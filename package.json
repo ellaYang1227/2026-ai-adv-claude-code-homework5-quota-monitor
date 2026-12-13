@@ -1,7 +1,7 @@
 {
   "name": "2026-ai-adv-claude-code-homework5-quota-monitor",
   "productName": "AI Quota Monitor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "監控 Claude、Codex、Google Antigravity 額度的系統匣工具（Windows／macOS）",
   "author": "ellaYang1227",
