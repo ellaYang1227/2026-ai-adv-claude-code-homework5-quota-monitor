@@ -59,6 +59,8 @@ const buildCommandEnv = (): NodeJS.ProcessEnv => ({
   [getPathKey()]: getSearchPathList().join(delimiter),
   NO_COLOR: '1',
   FORCE_COLOR: '0',
+  // agy 的背景更新程式沒有隱藏視窗，每次檢查更新都會閃出終端機；實測只認小寫 true，設成 1 無效
+  AGY_CLI_DISABLE_AUTO_UPDATE: 'true',
 });
 
 /**
