@@ -22,6 +22,21 @@ describe('parseClaudeUsage', () => {
     ]);
   });
 
+  it('略過 used 與 resets 之間的進度段落（2.1.346 的實際輸出，2026-12-13）', () => {
+    const output = `Current session: 3% used · 28m of 5h · resets Dec 13, 8:40pm (Asia/Taipei)
+Current week (all models): 34% used · day 4 of 7 · resets Dec 17, 11am (Asia/Taipei)`;
+    expect(parseClaudeUsage(output)).toEqual([
+      { scope: 'session', modelScope: null, usedPercent: 3, resetText: 'Dec 13, 8:40pm (Asia/Taipei)' },
+      { scope: 'week', modelScope: 'all models', usedPercent: 34, resetText: 'Dec 17, 11am (Asia/Taipei)' },
+    ]);
+  });
+
+  it('有進度段落但沒有重置時間時仍讀得到用量', () => {
+    expect(parseClaudeUsage('Current session: 3% used · 28m of 5h')).toEqual([
+      { scope: 'session', modelScope: null, usedPercent: 3, resetText: null },
+    ]);
+  });
+
   it('移除 ANSI 色碼並支援 Windows 換行', () => {
     const output = '\x1B[1mCurrent session: 42% used · resets 4:20pm\x1B[0m\r\n';
     expect(parseClaudeUsage(output)).toEqual([

@@ -21,7 +21,8 @@ export interface ClaudeUsageLine {
 // eslint-disable-next-line no-control-regex
 const ANSI_PATTERN = /\x1B\[[0-9;]*[A-Za-z]/g;
 // 例：「Current session: 19% used · resets Dec 6, 4:20pm (Asia/Taipei)」
-const USAGE_LINE_PATTERN = /^Current (session|week)(?:\s*\(([^)]+)\))?:\s*(\d+(?:\.\d+)?)%\s*used(?:\s*[·•|-]\s*resets\s+(.+))?$/i;
+// 新版（實測 2.1.346）中間多了進度：「Current session: 3% used · 28m of 5h · resets Dec 13, 8:40pm (Asia/Taipei)」，used 與 resets 之間的段落一律略過
+const USAGE_LINE_PATTERN = /^Current (session|week)(?:\s*\(([^)]+)\))?:\s*(\d+(?:\.\d+)?)%\s*used(?:\s*[·•|-](?!\s*resets\b)[^·•|]+)*(?:\s*[·•|-]\s*resets\s+(.+))?$/i;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
